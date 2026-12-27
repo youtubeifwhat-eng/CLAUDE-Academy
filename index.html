@@ -1,174 +1,372 @@
+# AI KURS BOT (Jana jil) - aiogram 3
+# pip install "aiogram>=3.10,<4"
+# BOT_TOKEN ham ADMIN_IDS ti toltirin, sonnan son: python ai_kurs_bot.py
+import asyncio
+import os
+import random
+import sqlite3
+from datetime import datetime, timedelta, timezone
+from html import escape
 
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CLOUD ACADEMY</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#0b1020;color:white;font-family:Arial,sans-serif}
-header{padding:25px 20px;background:#111a31}
-.logo{font-size:25px;font-weight:bold;color:#8b7cff}
-header p{color:#aab3ca}
-main{padding:20px;max-width:650px;margin:auto}
-h2{margin-top:25px}
-.card{background:#17213b;padding:18px;border-radius:16px;margin:14px 0}
-button{border:0;border-radius:10px;padding:12px 18px;background:#7867ff;color:white;font-weight:bold;cursor:pointer}
-input,textarea{width:100%;padding:12px;margin:7px 0;border-radius:9px;border:1px solid #394566;background:#10182b;color:white}
-nav{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}
-nav button{flex:1;min-width:90px}
-.small{color:#aab3ca;font-size:14px}
-.hidden{display:none}
-.lesson{padding:12px;background:#202d4b;border-radius:10px;margin:8px 0}
-</style>
-</head>
-<body>
+from aiogram import Bot, Dispatcher, F, Router
+from aiogram.client.default import DefaultBotProperties
+from aiogram.filters import Command, CommandStart
+from aiogram.fsm.context import FSMContext
+from aiogram.fsm.state import State, StatesGroup
+from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
-<header>
-<div class="logo">☁ CLOUD ACADEMY</div>
-<p>Учись. Развивайся. Достигай.</p>
-</header>
+BOT_TOKEN = os.getenv("BOT_TOKEN", "TOKENDI_USI_JERGE")
+ADMIN_IDS = {123456789}  # oz ID in (@userinfobot arqali bilesiz)
+TZ = timezone(timedelta(hours=5))
 
-<main>
-<nav>
-<button onclick="show('home')">Главная</button>
-<button onclick="show('courses')">Курсы</button>
-<button onclick="show('profile')">Профиль</button>
-</nav>
+# ---------- BAZA ----------
+db = sqlite3.connect("kurs.db")
+db.execute("PRAGMA foreign_keys = ON")
+db.executescript("""
+CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, name TEXT);
+CREATE TABLE IF NOT EXISTS modules(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT);
+CREATE TABLE IF NOT EXISTS lessons(id INTEGER PRIMARY KEY AUTOINCREMENT,
+  module_id INTEGER REFERENCES modules(id) ON DELETE CASCADE,
+  title TEXT, descr TEXT, file_id TEXT);
+CREATE TABLE IF NOT EXISTS done(user_id INTEGER,
+  lesson_id INTEGER REFERENCES lessons(id) ON DELETE CASCADE,
+  PRIMARY KEY(user_id, lesson_id));
+CREATE TABLE IF NOT EXISTS questions(admin_id INTEGER, msg_id INTEGER, user_id INTEGER);
+""")
 
-<section id="home">
-<div class="card">
-<h2>Добро пожаловать!</h2>
-<p>Начни своё обучение прямо сейчас.</p>
-<button onclick="show('courses')">Смотреть курсы</button>
-</div>
-<h2>Почему CLOUD ACADEMY?</h2>
-<div class="card">📚 Обучение онлайн</div>
-<div class="card">🎓 Полезные уроки</div>
-<div class="card">🚀 Развитие навыков</div>
-</section>
 
-<section id="courses" class="hidden">
-<h2>Каталог курсов</h2>
-<div id="courseList"></div>
-</section>
+def q(sql, *args):
+    with db:
+        return db.execute(sql, args).fetchall()
 
-<section id="lessonPage" class="hidden">
-<button onclick="show('courses')">← Назад</button>
-<h2 id="lessonTitle"></h2>
-<div class="card" id="lessonContent"></div>
-<button onclick="completeLesson()">Отметить как пройденный</button>
-</section>
 
-<section id="profile" class="hidden">
-<h2>Мой профиль</h2>
-<div class="card">
-<p id="username">Ученик CLOUD ACADEMY</p>
-<p>Пройдено уроков: <b id="progress">0</b></p>
-</div>
-</section>
+# ---------- DIZAYN ----------
+LINE = "❄️ ━━━━━━━━━━━━ ❄️"
 
-<section id="admin" class="hidden">
-<h2>Добавить курс</h2>
-<input id="newTitle" placeholder="Название курса">
-<textarea id="newDescription" placeholder="Описание курса"></textarea>
-<textarea id="newLesson" placeholder="Текст урока"></textarea>
-<button onclick="addCourse()">Добавить курс</button>
-</section>
-</main>
 
-<script>
-const tg = window.Telegram?.WebApp;
-if(tg){tg.ready();tg.expand();}
+def page(title, body=""):
+    return f"{LINE}\n<b>{title}</b>\n{LINE}\n\n{body}"
 
-let courses = [
-{
-title:"Основы программирования",
-description:"Познакомься с миром программирования.",
-lesson:"Программирование — это процесс создания инструкций для компьютера. Начни с изучения HTML, CSS и JavaScript."
-},
-{
-title:"Создание контента",
-description:"Научись создавать интересные видео.",
-lesson:"Хороший контент начинается с идеи. Придумай тему, напиши сценарий и подготовь визуальную часть."
-},
-{
-title:"Искусственный интеллект",
-description:"Познакомься с современными AI-инструментами.",
-lesson:"Искусственный интеллект помогает создавать тексты, изображения и видео, а также решать сложные задачи."
-}
-];
 
-let completed = JSON.parse(localStorage.getItem("completed") || "[]");
-let currentCourse = 0;
+def kb(*rows):
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=t, callback_data=d) for t, d in row] for row in rows])
 
-function show(id){
-document.querySelectorAll("main section").forEach(s=>s.classList.add("hidden"));
-document.getElementById(id).classList.remove("hidden");
-if(id==="courses") renderCourses();
-if(id==="profile") updateProfile();
-}
 
-function renderCourses(){
-const list=document.getElementById("courseList");
-list.innerHTML="";
-courses.forEach((course,i)=>{
-const div=document.createElement("div");
-div.className="card";
-const title=document.createElement("h3");
-title.textContent=course.title;
-const desc=document.createElement("p");
-desc.textContent=course.description;
-const btn=document.createElement("button");
-btn.textContent="Открыть курс";
-btn.onclick=()=>openCourse(i);
-div.append(title,desc,btn);
-list.appendChild(div);
-});
-}
+BACK = [("⬅️ Bas menu", "home")]
+CANCEL = kb([("✖️ Biykarlaw", "home")])
 
-function openCourse(i){
-currentCourse=i;
-document.getElementById("lessonTitle").textContent=courses[i].title;
-document.getElementById("lessonContent").textContent=courses[i].lesson;
-show("lessonPage");
-}
 
-function completeLesson(){
-if(!completed.includes(currentCourse)){
-completed.push(currentCourse);
-localStorage.setItem("completed",JSON.stringify(completed));
-}
-alert("Урок отмечен как пройденный!");
-updateProfile();
-}
+def main_menu(uid):
+    rows = [
+        [("🎄 Sabaqlar", "mods")],
+        [("📊 Natiyjem", "me"), ("🏆 Reyting", "top")],
+        [("🎁 Kunlik sawga", "gift"), ("⏳ Jana jilga", "ny")],
+        [("✉️ Sorawim bar", "ask"), ("ℹ️ Kurs haqqinda", "about")],
+    ]
+    if uid in ADMIN_IDS:
+        rows.append([("🛠 Admin panel", "admin")])
+    return kb(*rows)
 
-function updateProfile(){
-document.getElementById("progress").textContent=completed.length;
-if(tg?.initDataUnsafe?.user){
-const u=tg.initDataUnsafe.user;
-document.getElementById("username").textContent=
-"Привет, "+(u.first_name || "ученик")+"!";
-}
-}
 
-function addCourse(){
-const title=document.getElementById("newTitle").value.trim();
-const description=document.getElementById("newDescription").value.trim();
-const lesson=document.getElementById("newLesson").value.trim();
-if(!title||!description||!lesson){
-alert("Заполни все поля!");
-return;
-}
-courses.push({title,description,lesson});
-alert("Курс добавлен!");
-renderCourses();
-show("courses");
-}
+ADMIN_MENU = kb(
+    [("➕ Modul", "a_mod"), ("🎬 Video sabaq", "a_les")],
+    [("🗑 Modul oshiriw", "a_dm"), ("🗑 Sabaq oshiriw", "a_dl")],
+    [("📣 Xabar jiberiw", "a_send"), ("📈 Statistika", "a_stat")],
+    BACK)
 
-renderCourses();
-</script>
-</body>
-</html>
+
+def welcome(name):
+    return page("🎅 AI SEHRLI AKADEMIYASI 🎄",
+                f"Salem, <b>{escape(name)}</b>! ✨\n\n"
+                "Jana jilda jana konlikpe: jasalma intellektti uyrenemiz! 🤖\n"
+                "Tomennen bolimdi tanlan 👇")
+
+
+class S(StatesGroup):
+    module = State()
+    title = State()
+    descr = State()
+    video = State()
+    send = State()
+    ask = State()
+
+
+r = Router()
+# bot tek jeke chatta isleydi
+r.message.filter(F.chat.type == "private")
+
+
+async def show(c: CallbackQuery, text, markup):
+    # video xabardi ozgertip bolmaydi, sonin ushin jana xabar
+    if c.message.text:
+        await c.message.edit_text(text, reply_markup=markup)
+    else:
+        await c.message.answer(text, reply_markup=markup)
+
+
+@r.message(CommandStart())
+@r.message(Command("menu"))
+async def start(m: Message, state: FSMContext):
+    await state.clear()
+    q("INSERT OR REPLACE INTO users VALUES(?,?)", m.from_user.id, m.from_user.first_name)
+    await m.answer(welcome(m.from_user.first_name), reply_markup=main_menu(m.from_user.id))
+
+
+@r.callback_query(F.data == "home")
+async def home(c: CallbackQuery, state: FSMContext):
+    await state.clear()
+    await show(c, welcome(c.from_user.first_name), main_menu(c.from_user.id))
+    await c.answer()
+
+
+# ---------- SABAQLAR ----------
+@r.callback_query(F.data == "mods")
+async def mods(c: CallbackQuery):
+    rows = [[(f"🎄 {t}", f"m:{i}")] for i, t in q("SELECT * FROM modules")]
+    await show(c, page("📚 MODULLER", "Tanlan:" if rows else "Sabaqlar jaqinda qosiladi ⛄"),
+               kb(*rows, BACK))
+    await c.answer()
+
+
+@r.callback_query(F.data.startswith("m:"))
+async def lessons(c: CallbackQuery):
+    mid = int(c.data[2:])
+    seen = {x for (x,) in q("SELECT lesson_id FROM done WHERE user_id=?", c.from_user.id)}
+    rows = [[(f"{'✅' if i in seen else '▶️'} {t}", f"l:{i}")]
+            for i, t in q("SELECT id,title FROM lessons WHERE module_id=?", mid)]
+    await show(c, page("🎬 SABAQLAR", "Tanlan:" if rows else "Bul modul ele bos ⛄"),
+               kb(*rows, [("⬅️ Moduller", "mods")], BACK))
+    await c.answer()
+
+
+@r.callback_query(F.data.startswith("l:"))
+async def lesson(c: CallbackQuery):
+    row = q("SELECT module_id,title,descr,file_id FROM lessons WHERE id=?", int(c.data[2:]))
+    if not row:
+        return await c.answer("Sabaq tabilmadi", show_alert=True)
+    mid, title, descr, file_id = row[0]
+    await c.message.answer_video(
+        file_id, caption=f"🎄 <b>{escape(title)}</b>\n\n{escape(descr)}",
+        protect_content=True,  # videoni basqaga jiberip bolmaydi
+        reply_markup=kb([("✅ Korip boldim", f"d:{c.data[2:]}")],
+                        [("⬅️ Sabaqlar", f"m:{mid}")], BACK))
+    await c.answer()
+
+
+@r.callback_query(F.data.startswith("d:"))
+async def mark(c: CallbackQuery):
+    lid = int(c.data[2:])
+    if not q("SELECT 1 FROM lessons WHERE id=?", lid):
+        return await c.answer("Sabaq oshirilgen")
+    q("INSERT OR IGNORE INTO done VALUES(?,?)", c.from_user.id, lid)
+    await c.answer("🎉 Barakalla! +10 qar ushqini ❄️", show_alert=True)
+
+
+# ---------- QOSIMSHA IDEYALAR ----------
+@r.callback_query(F.data == "me")
+async def me(c: CallbackQuery):
+    total = q("SELECT COUNT(*) FROM lessons")[0][0]
+    n = q("SELECT COUNT(*) FROM done WHERE user_id=?", c.from_user.id)[0][0]
+    p = round(n * 100 / total) if total else 0
+    bar = "🟩" * (p // 10) + "⬜" * (10 - p // 10)
+    prize = "\n\n🏅 <b>Qutliqlaymiz! Kursti tolig'i menen pitkerdiniz!</b>" if total and n == total else ""
+    await show(c, page("📊 NATIYJEM",
+                       f"{bar} {p}%\nSabaqlar: {n}/{total}\nBall: {n * 10} ❄️{prize}"), kb(BACK))
+    await c.answer()
+
+
+@r.callback_query(F.data == "top")
+async def top(c: CallbackQuery):
+    rows = q("SELECT u.name, COUNT(*)*10 s FROM done d JOIN users u ON u.id=d.user_id "
+             "GROUP BY u.id ORDER BY s DESC LIMIT 10")
+    body = "\n".join(f"{i}. {escape(n)}: {s} ❄️" for i, (n, s) in enumerate(rows, 1))
+    await show(c, page("🏆 TOP 10", body or "Birinshi bolin! 🚀"), kb(BACK))
+    await c.answer()
+
+
+GIFTS = [
+    "Prompt: «Men ushin 7 kunlik AI uyreniw rejesin duz».",
+    "Keneske: AI ge rol berin, mis. «Sen tajiriybeli mugallimsen».",
+    "Prompt: «Usi temani 10 jasar balaga tusindirgendey ayt».",
+    "Keneske: AI juwabin barqulla tekserin, ol qatelesiwi mumkin.",
+    "Prompt: «Jana jil qutliqlawin qosiq tarizinde jaz».",
+    "Keneske: qanday format kerekligin aniq aytin: dizim, keste, qisqa tekst.",
+]
+
+
+@r.callback_query(F.data == "gift")
+async def gift(c: CallbackQuery):
+    seed = f"{c.from_user.id}-{datetime.now(TZ).date()}"
+    await show(c, page("🎁 BUGINGI SAWGAN", random.Random(seed).choice(GIFTS)), kb(BACK))
+    await c.answer()
+
+
+@r.callback_query(F.data == "ny")
+async def ny(c: CallbackQuery):
+    now = datetime.now(TZ)
+    d = datetime(now.year + 1, 1, 1, tzinfo=TZ) - now
+    body = f"🕛 <b>{d.days}</b> kun, <b>{d.seconds // 3600}</b> saat, <b>{d.seconds % 3600 // 60}</b> minut qaldi!"
+    if now.month == 1 and now.day <= 10:
+        body = "🎉 Jana jiliniz benen! 🎆"
+    await show(c, page("🎄 JANA JIL", body), kb(BACK))
+    await c.answer()
+
+
+@r.callback_query(F.data == "about")
+async def about(c: CallbackQuery):
+    await show(c, page("ℹ️ KURS HAQQINDA",
+                       "🤖 AI tiykarlari\n✍️ Prompt jaziw\n🎬 AI menen video jasaw\n"
+                       "💼 AI ni jumista qollaniw"), kb(BACK))
+    await c.answer()
+
+
+@r.callback_query(F.data == "ask")
+async def ask(c: CallbackQuery, state: FSMContext):
+    await state.set_state(S.ask)
+    await show(c, page("✉️ SORAW", "Sorawinizdi jazin:"), CANCEL)
+    await c.answer()
+
+
+@r.message(S.ask, F.text)
+async def ask_send(m: Message, state: FSMContext, bot: Bot):
+    for a in ADMIN_IDS:
+        try:
+            s = await bot.send_message(a, f"❓ <b>{escape(m.from_user.first_name)}</b>:\n"
+                                          f"{escape(m.text[:3500])}\n\n<i>Reply etip juwap berin</i>")
+            q("INSERT INTO questions VALUES(?,?,?)", a, s.message_id, m.from_user.id)
+        except Exception:
+            pass
+    await state.clear()
+    await m.answer("✅ Soraw adminge jiberildi!", reply_markup=main_menu(m.from_user.id))
+
+
+# ---------- ADMIN ----------
+a = Router()
+a.message.filter(F.chat.type == "private", F.from_user.id.in_(ADMIN_IDS))
+a.callback_query.filter(F.from_user.id.in_(ADMIN_IDS))
+
+
+@a.callback_query(F.data == "admin")
+async def admin(c: CallbackQuery, state: FSMContext):
+    await state.clear()
+    await show(c, page("🛠 ADMIN PANEL"), ADMIN_MENU)
+    await c.answer()
+
+
+@a.callback_query(F.data == "a_mod")
+async def add_mod(c: CallbackQuery, state: FSMContext):
+    await state.set_state(S.module)
+    await show(c, "📁 Modul atin jazin:", CANCEL)
+    await c.answer()
+
+
+@a.message(S.module, F.text)
+async def save_mod(m: Message, state: FSMContext):
+    q("INSERT INTO modules(title) VALUES(?)", m.text[:50])
+    await state.clear()
+    await m.answer("✅ Modul qosildi!", reply_markup=ADMIN_MENU)
+
+
+@a.callback_query(F.data == "a_les")
+async def add_les(c: CallbackQuery):
+    rows = [[(t, f"am:{i}")] for i, t in q("SELECT * FROM modules")]
+    await show(c, "Qaysi modulge?" if rows else "Aldin modul qosin.", kb(*rows, BACK))
+    await c.answer()
+
+
+@a.callback_query(F.data.startswith("am:"))
+async def pick_mod(c: CallbackQuery, state: FSMContext):
+    await state.set_state(S.title)
+    await state.update_data(mid=int(c.data[3:]))
+    await show(c, "✏️ Sabaq atin jazin:", CANCEL)
+    await c.answer()
+
+
+@a.message(S.title, F.text)
+async def les_title(m: Message, state: FSMContext):
+    await state.update_data(title=m.text[:50])
+    await state.set_state(S.descr)
+    await m.answer("📝 Qisqasha tusindirme jazin:", reply_markup=CANCEL)
+
+
+@a.message(S.descr, F.text)
+async def les_descr(m: Message, state: FSMContext):
+    await state.update_data(descr=m.text[:700])
+    await state.set_state(S.video)
+    await m.answer("🎬 Endi videoni jiberin:", reply_markup=CANCEL)
+
+
+@a.message(S.video, F.video)
+async def les_video(m: Message, state: FSMContext):
+    d = await state.get_data()
+    q("INSERT INTO lessons(module_id,title,descr,file_id) VALUES(?,?,?,?)",
+      d["mid"], d["title"], d["descr"], m.video.file_id)
+    await state.clear()
+    await m.answer("✅ Video sabaq qosildi! 🎉", reply_markup=ADMIN_MENU)
+
+
+@a.callback_query(F.data.in_({"a_dm", "a_dl"}))
+async def del_list(c: CallbackQuery):
+    table, key = ("modules", "xm") if c.data == "a_dm" else ("lessons", "xl")
+    rows = [[(f"🗑 {t}", f"{key}:{i}")] for i, t in q(f"SELECT id,title FROM {table}")]
+    await show(c, "Basilsa birden oshedi:" if rows else "Bos.", kb(*rows, [("⬅️ Artqa", "admin")]))
+    await c.answer()
+
+
+@a.callback_query(F.data.startswith(("xm:", "xl:")))
+async def delete(c: CallbackQuery):
+    table = "modules" if c.data.startswith("xm") else "lessons"
+    q(f"DELETE FROM {table} WHERE id=?", int(c.data[3:]))
+    await show(c, "✅ Oshirildi", ADMIN_MENU)
+    await c.answer()
+
+
+@a.callback_query(F.data == "a_send")
+async def bc(c: CallbackQuery, state: FSMContext):
+    await state.set_state(S.send)
+    await show(c, "📣 Hammege jiberiletugin xabardi jiberin (tekst, foto, video):", CANCEL)
+    await c.answer()
+
+
+@a.message(S.send)
+async def bc_send(m: Message, state: FSMContext):
+    await state.clear()
+    ok = 0
+    for (uid,) in q("SELECT id FROM users"):
+        try:
+            await m.copy_to(uid)
+            ok += 1
+        except Exception:
+            pass
+        await asyncio.sleep(0.05)
+    await m.answer(f"✅ {ok} adamga jiberildi", reply_markup=ADMIN_MENU)
+
+
+@a.callback_query(F.data == "a_stat")
+async def stat(c: CallbackQuery):
+    u, mo, le, dn = [q(f"SELECT COUNT(*) FROM {t}")[0][0]
+                     for t in ("users", "modules", "lessons", "done")]
+    await show(c, page("📈 STATISTIKA", f"👥 {u}\n📁 {mo}\n🎬 {le}\n✅ {dn}"), ADMIN_MENU)
+    await c.answer()
+
+
+@a.message(F.reply_to_message, F.text)
+async def answer_user(m: Message, bot: Bot):
+    row = q("SELECT user_id FROM questions WHERE admin_id=? AND msg_id=?",
+            m.from_user.id, m.reply_to_message.message_id)
+    if row:
+        await bot.send_message(row[0][0], f"💌 <b>Admin juwabi:</b>\n{escape(m.text[:3500])}")
+        await m.answer("✅ Jiberildi")
+
+
+async def main():
+    bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode="HTML"))
+    dp = Dispatcher()
+    # /start birinshi islewi ushin r aldin turadi
+    dp.include_routers(r, a)
+    await dp.start_polling(bot)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
