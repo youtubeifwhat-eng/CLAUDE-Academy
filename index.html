@@ -1,0 +1,174 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CLOUD ACADEMY</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1020;color:white;font-family:Arial,sans-serif}
+header{padding:25px 20px;background:#111a31}
+.logo{font-size:25px;font-weight:bold;color:#8b7cff}
+header p{color:#aab3ca}
+main{padding:20px;max-width:650px;margin:auto}
+h2{margin-top:25px}
+.card{background:#17213b;padding:18px;border-radius:16px;margin:14px 0}
+button{border:0;border-radius:10px;padding:12px 18px;background:#7867ff;color:white;font-weight:bold;cursor:pointer}
+input,textarea{width:100%;padding:12px;margin:7px 0;border-radius:9px;border:1px solid #394566;background:#10182b;color:white}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}
+nav button{flex:1;min-width:90px}
+.small{color:#aab3ca;font-size:14px}
+.hidden{display:none}
+.lesson{padding:12px;background:#202d4b;border-radius:10px;margin:8px 0}
+</style>
+</head>
+<body>
+
+<header>
+<div class="logo">☁ CLOUD ACADEMY</div>
+<p>Учись. Развивайся. Достигай.</p>
+</header>
+
+<main>
+<nav>
+<button onclick="show('home')">Главная</button>
+<button onclick="show('courses')">Курсы</button>
+<button onclick="show('profile')">Профиль</button>
+</nav>
+
+<section id="home">
+<div class="card">
+<h2>Добро пожаловать!</h2>
+<p>Начни своё обучение прямо сейчас.</p>
+<button onclick="show('courses')">Смотреть курсы</button>
+</div>
+<h2>Почему CLOUD ACADEMY?</h2>
+<div class="card">📚 Обучение онлайн</div>
+<div class="card">🎓 Полезные уроки</div>
+<div class="card">🚀 Развитие навыков</div>
+</section>
+
+<section id="courses" class="hidden">
+<h2>Каталог курсов</h2>
+<div id="courseList"></div>
+</section>
+
+<section id="lessonPage" class="hidden">
+<button onclick="show('courses')">← Назад</button>
+<h2 id="lessonTitle"></h2>
+<div class="card" id="lessonContent"></div>
+<button onclick="completeLesson()">Отметить как пройденный</button>
+</section>
+
+<section id="profile" class="hidden">
+<h2>Мой профиль</h2>
+<div class="card">
+<p id="username">Ученик CLOUD ACADEMY</p>
+<p>Пройдено уроков: <b id="progress">0</b></p>
+</div>
+</section>
+
+<section id="admin" class="hidden">
+<h2>Добавить курс</h2>
+<input id="newTitle" placeholder="Название курса">
+<textarea id="newDescription" placeholder="Описание курса"></textarea>
+<textarea id="newLesson" placeholder="Текст урока"></textarea>
+<button onclick="addCourse()">Добавить курс</button>
+</section>
+</main>
+
+<script>
+const tg = window.Telegram?.WebApp;
+if(tg){tg.ready();tg.expand();}
+
+let courses = [
+{
+title:"Основы программирования",
+description:"Познакомься с миром программирования.",
+lesson:"Программирование — это процесс создания инструкций для компьютера. Начни с изучения HTML, CSS и JavaScript."
+},
+{
+title:"Создание контента",
+description:"Научись создавать интересные видео.",
+lesson:"Хороший контент начинается с идеи. Придумай тему, напиши сценарий и подготовь визуальную часть."
+},
+{
+title:"Искусственный интеллект",
+description:"Познакомься с современными AI-инструментами.",
+lesson:"Искусственный интеллект помогает создавать тексты, изображения и видео, а также решать сложные задачи."
+}
+];
+
+let completed = JSON.parse(localStorage.getItem("completed") || "[]");
+let currentCourse = 0;
+
+function show(id){
+document.querySelectorAll("main section").forEach(s=>s.classList.add("hidden"));
+document.getElementById(id).classList.remove("hidden");
+if(id==="courses") renderCourses();
+if(id==="profile") updateProfile();
+}
+
+function renderCourses(){
+const list=document.getElementById("courseList");
+list.innerHTML="";
+courses.forEach((course,i)=>{
+const div=document.createElement("div");
+div.className="card";
+const title=document.createElement("h3");
+title.textContent=course.title;
+const desc=document.createElement("p");
+desc.textContent=course.description;
+const btn=document.createElement("button");
+btn.textContent="Открыть курс";
+btn.onclick=()=>openCourse(i);
+div.append(title,desc,btn);
+list.appendChild(div);
+});
+}
+
+function openCourse(i){
+currentCourse=i;
+document.getElementById("lessonTitle").textContent=courses[i].title;
+document.getElementById("lessonContent").textContent=courses[i].lesson;
+show("lessonPage");
+}
+
+function completeLesson(){
+if(!completed.includes(currentCourse)){
+completed.push(currentCourse);
+localStorage.setItem("completed",JSON.stringify(completed));
+}
+alert("Урок отмечен как пройденный!");
+updateProfile();
+}
+
+function updateProfile(){
+document.getElementById("progress").textContent=completed.length;
+if(tg?.initDataUnsafe?.user){
+const u=tg.initDataUnsafe.user;
+document.getElementById("username").textContent=
+"Привет, "+(u.first_name || "ученик")+"!";
+}
+}
+
+function addCourse(){
+const title=document.getElementById("newTitle").value.trim();
+const description=document.getElementById("newDescription").value.trim();
+const lesson=document.getElementById("newLesson").value.trim();
+if(!title||!description||!lesson){
+alert("Заполни все поля!");
+return;
+}
+courses.push({title,description,lesson});
+alert("Курс добавлен!");
+renderCourses();
+show("courses");
+}
+
+renderCourses();
+</script>
+</body>
+</html>
