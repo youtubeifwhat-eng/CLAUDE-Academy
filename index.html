@@ -14,7 +14,7 @@ canvas{position:fixed;inset:0;pointer-events:none;z-index:9}
 h1,h2,b.big{font-family:Unbounded,sans-serif}
 h2{font-size:17px;margin:22px 0 12px}
 .glass{background:#ffffff12;border:1px solid #ffffff22;border-radius:24px}
-.hero{position:relative;overflow:hidden;padding:22px;border-radius:28px;background:linear-gradient(135deg,#dc2626,#7c3aed);box-shadow:0 18px 40px #7c3aed66}
+.hero{position:relative;overflow:hidden;padding:22px;border-radius:28px;background:var(--g,linear-gradient(135deg,#dc2626,#7c3aed));box-shadow:0 18px 40px #7c3aed66}
 .hero h1{font-size:23px;line-height:1.35;max-width:75%}
 .hero i{position:absolute;right:8px;bottom:0;font-size:90px;font-style:normal;animation:bob 3s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-10px) rotate(6deg)}}
@@ -39,7 +39,7 @@ iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:22px}
 nav{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;padding:8px;z-index:8;background:#111633dd}
 nav a{flex:1;text-align:center;font-size:11px;padding:6px 0;border-radius:17px;opacity:.6}
 nav a b{display:block;font-size:22px}
-nav a.on{opacity:1;background:linear-gradient(135deg,#dc2626,#7c3aed)}
+nav a.on{opacity:1;background:var(--g,linear-gradient(135deg,#dc2626,#7c3aed))}
 .lang{display:flex;justify-content:flex-end;gap:6px;margin-bottom:12px}
 .lang a{padding:7px 13px;border-radius:14px;font-size:12px;background:#ffffff14;cursor:pointer}
 .lang a.on{background:linear-gradient(90deg,#fde047,#fb923c);color:#1a1033}
@@ -47,6 +47,14 @@ nav.glass{background:#111633e0;-webkit-backdrop-filter:blur(20px);backdrop-filte
 body{padding-top:calc(18px + var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px))}
 .lang{justify-content:stretch;gap:8px;margin-bottom:16px}
 .lang a{flex:1;text-align:center;padding:13px 0;font-size:15px;font-weight:700}
+.back{display:inline-block;padding:11px 18px;font-weight:700;font-size:14px;cursor:pointer}
+input{width:100%;padding:16px;margin-top:12px;border-radius:16px;border:1px solid #ffffff33;background:#ffffff12;color:#fff;font:700 16px Manrope,sans-serif;outline:none}
+.set{display:flex;justify-content:space-between;align-items:center;padding:17px;margin-bottom:10px;font-weight:700;cursor:pointer}
+.sw{width:48px;height:28px;border-radius:20px;background:#ffffff33;position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}
+.sw.on{background:#22c55e}.sw.on::after{left:23px}
+.themes{display:flex;gap:10px;margin-bottom:10px}.themes a{flex:1;height:46px;border-radius:16px;border:3px solid transparent;cursor:pointer}.themes a.on{border-color:#fff}
+nav[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -54,6 +62,11 @@ body{padding-top:calc(18px + var(--tg-safe-area-inset-top,0px) + var(--tg-conten
 <nav class="glass" id="nav"></nav>
 <canvas id="fx"></canvas>
 <script>
+// ===== SUPABASE =====
+const SB_URL="https://cfwambmwyqixjxhtiqiy.supabase.co";
+const SB_KEY="sb_publishable_NdfWFudah3KJC0jaQlwpTw_rpQ_RzMo";
+const ADMIN_EMAIL="admin@leocourse.app";
+let admin="";
 // ===== УРОКИ: id = код после youtu.be/ . Тексты: [RU, EN, UZ] =====
 const LESSONS=[
  {ico:"🤖",c:"#2563eb",id:"",t:["Что такое ИИ?","What is AI?","AI nima?"],d:["Знакомство с искусственным интеллектом","Meet artificial intelligence","Sun’iy intellekt bilan tanishuv"]},
@@ -63,7 +76,7 @@ const LESSONS=[
  {ico:"💰",c:"#059669",id:"",t:["ИИ и заработок","AI and income","AI va daromad"],d:["Как применять навыки в работе","Use your skills at work","Ko‘nikmalarni ishda qo‘llash"]}
 ];
 const T={
- tabs:[["Главная","Уроки","Подарок","Профиль"],["Home","Lessons","Gift","Profile"],["Bosh sahifa","Darslar","Sovg‘a","Profil"]],
+ tabs:[["Главная","Уроки","Подарок","Профиль","Настройки"],["Home","Lessons","Gift","Profile","Settings"],["Asosiy","Darslar","Sovg‘a","Profil","Sozlama"]],
  time:[["дней","часов","минут","секунд"],["days","hours","min","sec"],["kun","soat","daqiqa","soniya"]],
  gifts:[["Дай ИИ роль: «Ты опытный учитель».","Всегда проверяй ответы ИИ.","Нужна таблица? Напиши это прямо."],
         ["Give AI a role: “You are an experienced teacher”.","Always check AI answers.","Need a table? Just say so."],
@@ -81,17 +94,102 @@ const $=id=>document.getElementById(id);
 let done=[],L=0,cur=home;
 try{done=JSON.parse(localStorage.getItem("done"))||[];L=+localStorage.getItem("lang")||0}catch(e){}
 if(![0,1,2].includes(L))L=0;
-done=Array.isArray(done)?[...new Set(done)].filter(i=>Number.isInteger(i)&&i>=0&&i<LESSONS.length):[];
+done=Array.isArray(done)?[...new Set(done)].filter(i=>Number.isInteger(i)&&i>=0):[];
 const t=k=>T[k][L];
-const TABS=[["🏠",home],["🎬",list],["🎁",gift],["👤",me]];
-function show(tab,html){
-  const bar=["RU","EN","UZ"].map((n,i)=>`<a class="${i==L?"on":""}" onclick="setLang(${i})">${n}</a>`).join("");
-  $("app").innerHTML=`<div class="lang">${bar}</div>`+html; scrollTo(0,0);
+const TABS=[["🏠",home],["🎬",list],["🎁",gift],["👤",me],["⚙️",settings]];
+const THEMES=["linear-gradient(135deg,#dc2626,#7c3aed)","linear-gradient(135deg,#0284c7,#4f46e5)","linear-gradient(135deg,#047857,#b45309)"];
+let P={name:"",phone:"",snow:true,salut:true,vib:true,theme:0};
+try{Object.assign(P,JSON.parse(localStorage.getItem("prefs"))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem("prefs",JSON.stringify(P))}catch(e){}};
+const paint=()=>document.documentElement.style.setProperty("--g",THEMES[P.theme]||THEMES[0]);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const langs=()=>`<div class="lang">${["RU","EN","UZ"].map((n,i)=>`<a class="${i==L?"on":""}" onclick="setLang(${i})">${n}</a>`).join("")}</div>`;
+const S=(ru,en,uz)=>[ru,en,uz][L];
+function register(){
+  cur=register;
+  const old={n:$("rn")?.value,p:$("rp")?.value};
+  show(-1,`${langs()}<div class="hero"><h1>${S("Регистрация","Sign up","Ro‘yxatdan o‘tish")}</h1><i>🎅</i></div>
+  <input id="rn" maxlength="30" placeholder="${S("Ваше имя","Your name","Ismingiz")}">
+  <input id="rp" type="tel" maxlength="20" placeholder="${S("Номер телефона","Phone number","Telefon raqamingiz")}">
+  <p id="err" style="margin-top:10px;color:#fde047"></p><button onclick="signUp()">${S("НАЧАТЬ","START","BOSHLASH")} 🚀</button>`);
+  $("nav").hidden=true;
+  $("rn").value=old.n??(P.name||tg?.initDataUnsafe?.user?.first_name||"");
+  $("rp").value=old.p??P.phone;
+}
+function signUp(){
+  const n=$("rn").value.trim(),p=$("rp").value.trim();
+  if(n.length<2||p.replace(/\D/g,"").length<9){$("err").textContent=S("Введите имя и номер телефона","Enter your name and phone number","Ism va telefon raqamini kiriting");return}
+  P.name=n;P.phone=p;save();boom();home();
+}
+function flip(k){P[k]=!P[k];save();settings()}
+function theme(i){P.theme=i;save();paint();settings()}
+function reset(el){
+  if(!el.dataset.sure){el.dataset.sure=1;el.textContent=S("Нажмите ещё раз","Tap again","Yana bir bor bosing");return}
+  done=[];try{localStorage.removeItem("done")}catch(e){}settings();
+}
+function settings(){
+  cur=settings;
+  const sw=(k,label)=>`<div class="set glass" onclick="flip('${k}')">${label}<span class="sw ${P[k]?"on":""}"></span></div>`;
+  show(4,`<h2>⚙️ ${S("Настройки","Settings","Sozlamalar")}</h2><h2>🌐 ${S("Язык","Language","Til")}</h2>${langs()}
+  <h2>🎨 ${S("Тема","Theme","Mavzu")}</h2><div class="themes">${THEMES.map((g,i)=>`<a class="${i==P.theme?"on":""}" style="background:${g}" onclick="theme(${i})"></a>`).join("")}</div>
+  ${sw("snow","❄️ "+S("Снег","Snow","Qor"))}${sw("salut","🎆 "+S("Салют","Confetti","Salyut"))}${sw("vib","📳 "+S("Вибрация","Vibration","Tebranish"))}
+  <div class="set glass" onclick="register()">✏️ ${S("Изменить имя и номер","Edit name and phone","Ism va raqamni o‘zgartirish")}<b>→</b></div>
+  <div class="set glass" onclick="${admin?"logout":"adminPage"}()">🔐 ${admin?S("Выйти из режима админа","Exit admin mode","Admin rejimidan chiqish"):S("Админ доступ","Admin access","Admin kirish")}<b>→</b></div>
+  <button onclick="reset(this)">🗑 ${S("СБРОСИТЬ ПРОГРЕСС","RESET PROGRESS","NATIJANI O‘CHIRISH")}</button>`);
+}
+const head=()=>({apikey:SB_KEY,...(admin?{Authorization:"Bearer "+admin}:{})});
+function adminPage(){
+  cur=adminPage;
+  show(4,`<h2>🔐 ${S("Админ доступ","Admin access","Admin kirish")}</h2><input id="pw" type="password" placeholder="${S("Пароль","Password","Parol")}"><button onclick="login()">${S("ВОЙТИ","SIGN IN","KIRISH")}</button><p id="msg" style="margin-top:10px;color:#fde047"></p>`,"settings");
+}
+async function login(){
+  if(!SB_URL||!SB_KEY){$("msg").textContent="SB_URL / SB_KEY толтырылмаған";return}
+  try{
+    const r=await fetch(SB_URL+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:SB_KEY,"Content-Type":"application/json"},body:JSON.stringify({email:ADMIN_EMAIL,password:$("pw").value})});
+    if(!r.ok){const j=await r.json().catch(()=>({}));throw r.status+" "+(j.error_description||j.msg||j.message||"")}
+    admin=(await r.json()).access_token;list();
+  }catch(e){if($("msg"))$("msg").textContent=S("Не удалось войти: ","Sign-in failed: ","Kirib bo‘lmadi: ")+(e.message||e)}
+}
+function logout(){admin="";settings()}
+async function videos(i){
+  if(!SB_URL)return;
+  try{
+    const r=await fetch(`${SB_URL}/rest/v1/videos?lesson=eq.${i}&order=id`,{headers:head()});
+    const a=await r.json(),box=$("vids"+i);
+    if(!box||!Array.isArray(a))return;
+    box.innerHTML=a.map(v=>`<div class="glass" style="padding:10px;margin-top:14px"><video controls playsinline preload="metadata" style="width:100%;border-radius:16px" src="${SB_URL}/storage/v1/object/public/videos/${esc(v.path)}"></video><b style="display:block;padding:8px">${esc(v.title)}</b>${admin?`<button onclick="removeVideo(${+v.id},'${esc(v.path)}',${i})">🗑</button>`:""}</div>`).join("");
+  }catch(e){}
+}
+async function upload(i,btn){
+  const f=$("vf").files[0],title=$("vt").value.trim(),msg=$("msg");
+  if(!f||!title){msg.textContent=S("Выберите видео и напишите название","Pick a video and add a title","Video tanlang va nom yozing");return}
+  if(f.size>50*1024*1024){msg.textContent=S("Видео больше 50 МБ","Video is over 50 MB","Video 50 MB dan katta");return}
+  btn.disabled=true;msg.textContent="⏳...";
+  const path=Date.now()+"."+((f.name.split(".").pop()||"").replace(/\W/g,"")||"mp4");
+  try{
+    const up=await fetch(`${SB_URL}/storage/v1/object/videos/${path}`,{method:"POST",headers:{...head(),"Content-Type":f.type||"video/mp4"},body:f});
+    if(!up.ok)throw up.status;
+    const row=await fetch(SB_URL+"/rest/v1/videos",{method:"POST",headers:{...head(),"Content-Type":"application/json"},body:JSON.stringify({lesson:i,title,path})});
+    if(!row.ok)throw row.status;
+    openL(i);
+  }catch(e){btn.disabled=false;msg.textContent="Ошибка "+(e.message||e)+". Войдите в режим админа заново"}
+}
+async function removeVideo(id,path,i){
+  try{
+    const r=await fetch(`${SB_URL}/rest/v1/videos?id=eq.${id}`,{method:"DELETE",headers:head()});
+    if(r.ok)await fetch(`${SB_URL}/storage/v1/object/videos/${path}`,{method:"DELETE",headers:head()});
+  }catch(e){}
+  openL(i);
+}
+function show(tab,html,back){
+  $("nav").hidden=false;
+  const nazad=back?`<a class="back glass" onclick="${back}()">← ${["Назад","Back","Orqaga"][L]}</a>`:"";
+  $("app").innerHTML=nazad+html; scrollTo(0,0);
   $("nav").innerHTML=TABS.map((x,i)=>`<a class="${i==tab?"on":""}" onclick="go(${i})"><b>${x[0]}</b>${t("tabs")[i]}</a>`).join("");
 }
 function setLang(i){L=i;try{localStorage.setItem("lang",i)}catch(e){}cur()}
-function go(i){tg?.HapticFeedback?.impactOccurred("light");TABS[i][1]()}
-const pct=()=>Math.round(done.length/LESSONS.length*100);
+function go(i){if(P.vib)tg?.HapticFeedback?.impactOccurred("light");TABS[i][1]()}
+const pct=()=>Math.round(done.filter(i=>i<LESSONS.length).length/(LESSONS.length||1)*100);
 const progress=()=>`<div class="glass" style="padding:16px;margin-top:14px"><b>${t("prog")}: ${pct()}%</b><div class="bar"><div style="width:${pct()}%"></div></div></div>`;
 const rows=()=>LESSONS.map((l,i)=>`<div class="row glass" style="animation-delay:${i*.07}s" onclick="openL(${i})">
   <div class="ico" style="background:${l.c}">${l.ico}</div><div><b>${l.t[L]}</b><small>${l.d[L]}</small></div><span class="go ${done.includes(i)?"ok":""}"><svg viewBox="0 0 24 24"><path d="${done.includes(i)?"M5 12.5l4.5 4.5L19 7.5":"M5 12h13M13 6l6 6-6 6"}"/></svg></span></div>`).join("");
@@ -99,7 +197,7 @@ function home(){
   cur=home;
   show(0,`<div class="hero"><h1></h1><p style="margin-top:8px">${t("sub")}</p><i>🎄</i></div>
   <div class="time" id="time"></div>${progress()}<h2>🔥 ${t("les")}</h2>${rows()}`);
-  document.querySelector("h1").textContent=`${t("hi")}, ${tg?.initDataUnsafe?.user?.first_name||t("friend")}! 🎅`;
+  document.querySelector("h1").textContent=`${t("hi")}, ${P.name||t("friend")}! 🎅`;
   tick();
 }
 function list(){cur=list;show(1,`<h2>🎬 ${t("all")}</h2>${rows()}`)}
@@ -110,20 +208,23 @@ function openL(i){
     ?`<iframe src="https://www.youtube.com/embed/${l.id}" allow="fullscreen;encrypted-media" allowfullscreen></iframe>`
     :`<div class="glass" style="padding:50px 16px;text-align:center">⛄ ${t("soon")}</div>`}
   <div class="glass" style="padding:16px;margin-top:14px">${l.d[L]}</div>
-  <button onclick="finish(${i})">✅ ${t("seen")}</button>`);
+  <div id="vids${i}"></div>
+  ${admin?`<div class="glass" style="padding:14px;margin-top:14px"><input id="vf" type="file" accept="video/*"><input id="vt" maxlength="80" placeholder="${S("Название видео","Video title","Video nomi")}"><button onclick="upload(${i},this)">📤 ${S("ВЫЛОЖИТЬ ВИДЕО","UPLOAD VIDEO","VIDEO JOYLASH")}</button><p id="msg" style="margin-top:10px;color:#fde047"></p></div>`:""}
+  <button onclick="finish(${i})">✅ ${t("seen")}</button>`,"list");
+  videos(i);
 }
 function finish(i){
   if(!done.includes(i)){done.push(i);try{localStorage.setItem("done",JSON.stringify(done))}catch(e){}boom()}
-  tg?.HapticFeedback?.notificationOccurred("success");list();
+  if(P.vib)tg?.HapticFeedback?.notificationOccurred("success");list();
 }
 function gift(){cur=gift;show(2,`<h2 style="text-align:center">${t("today")}</h2><div class="gift">🎁</div><button onclick="openGift()">${t("open")} ✨</button>`)}
 function openGift(){
   if(cur!==openGift)boom();cur=openGift;const g=t("gifts");
-  show(2,`<h2 style="text-align:center">🎉 ${t("gift")}</h2><div class="glass" style="padding:28px;text-align:center;font-size:19px">${g[new Date().getDate()%g.length]}</div>`);
+  show(2,`<h2 style="text-align:center">🎉 ${t("gift")}</h2><div class="glass" style="padding:28px;text-align:center;font-size:19px">${g[new Date().getDate()%g.length]}</div>`,"gift");
 }
 function me(){
   cur=me;const n=pct()==100?2:pct()>=40?1:0;
-  show(3,`<div class="hero" style="text-align:center"><div style="font-size:70px">${["🌱","🚀","👑"][n]}</div><b class="big">${t("lvl")[n]}</b><p>${done.length*100} XP ❄️</p></div>${progress()}`);
+  show(3,`<div class="hero" style="text-align:center"><div style="font-size:70px">${["🌱","🚀","👑"][n]}</div><p>${esc(P.name)}</p><b class="big">${t("lvl")[n]}</b><p>${done.length*100} XP ❄️</p></div>${progress()}`);
 }
 function tick(){
   const el=$("time");if(!el)return;
@@ -138,7 +239,7 @@ const cv=$("fx"),x=cv.getContext("2d");
 const size=()=>{cv.width=innerWidth;cv.height=innerHeight}; size(); onresize=size;
 const snow=Array.from({length:35},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*2+1}));
 let conf=[],last=0;
-function boom(){for(let i=0;i<60;i++)conf.push({x:innerWidth/2,y:innerHeight/2,vx:Math.random()*12-6,vy:Math.random()*-12,c:`hsl(${Math.random()*360} 90% 60%)`,life:60})}
+function boom(){if(!P.salut)return;for(let i=0;i<60;i++)conf.push({x:innerWidth/2,y:innerHeight/2,vx:Math.random()*12-6,vy:Math.random()*-12,c:`hsl(${Math.random()*360} 90% 60%)`,life:60})}
 function loop(now){
   requestAnimationFrame(loop);
   const fast=conf.length>0;
@@ -146,13 +247,21 @@ function loop(now){
   const k=Math.min((now-last)/16.7,3); last=now;
   x.clearRect(0,0,cv.width,cv.height);
   x.fillStyle="#ffffffaa"; x.beginPath();
-  for(const f of snow){f.y+=f.r*.4*k;if(f.y>cv.height)f.y=-5;x.moveTo(f.x+f.r,f.y);x.arc(f.x,f.y,f.r,0,7)}
+  if(P.snow)for(const f of snow){f.y+=f.r*.4*k;if(f.y>cv.height)f.y=-5;x.moveTo(f.x+f.r,f.y);x.arc(f.x,f.y,f.r,0,7)}
   x.fill();
   conf=conf.filter(p=>(p.life-=k)>0);
   for(const p of conf){p.x+=p.vx*k;p.y+=p.vy*k;p.vy+=.35*k;x.fillStyle=p.c;x.fillRect(p.x,p.y,7,11)}
 }
 requestAnimationFrame(loop);
-home();
+paint();
+if(P.name&&P.phone)home();else register();
+// уроки из lessons.json
+fetch("lessons.json?t="+Date.now()).then(r=>r.ok?r.json():null).then(a=>{
+  if(!Array.isArray(a))return;
+  LESSONS.splice(0,LESSONS.length,...a.map(l=>({ico:esc(l.ico),c:esc(l.c),id:/^[\w-]{11}$/.test(l.id)?l.id:"",t:l.t.map(esc),d:l.d.map(esc)})));
+  if(cur===home||cur===list)cur();
+}).catch(()=>{});
 </script>
+<script data-goatcounter="https://leocourse.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>
