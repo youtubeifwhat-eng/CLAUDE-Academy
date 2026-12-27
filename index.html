@@ -1,372 +1,155 @@
-# AI KURS BOT (Jana jil) - aiogram 3
-# pip install "aiogram>=3.10,<4"
-# BOT_TOKEN ham ADMIN_IDS ti toltirin, sonnan son: python ai_kurs_bot.py
-import asyncio
-import os
-import random
-import sqlite3
-from datetime import datetime, timedelta, timezone
-from html import escape
-
-from aiogram import Bot, Dispatcher, F, Router
-from aiogram.client.default import DefaultBotProperties
-from aiogram.filters import Command, CommandStart
-from aiogram.fsm.context import FSMContext
-from aiogram.fsm.state import State, StatesGroup
-from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
-
-BOT_TOKEN = os.getenv("BOT_TOKEN", "TOKENDI_USI_JERGE")
-ADMIN_IDS = {123456789}  # oz ID in (@userinfobot arqali bilesiz)
-TZ = timezone(timedelta(hours=5))
-
-# ---------- BAZA ----------
-db = sqlite3.connect("kurs.db")
-db.execute("PRAGMA foreign_keys = ON")
-db.executescript("""
-CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, name TEXT);
-CREATE TABLE IF NOT EXISTS modules(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT);
-CREATE TABLE IF NOT EXISTS lessons(id INTEGER PRIMARY KEY AUTOINCREMENT,
-  module_id INTEGER REFERENCES modules(id) ON DELETE CASCADE,
-  title TEXT, descr TEXT, file_id TEXT);
-CREATE TABLE IF NOT EXISTS done(user_id INTEGER,
-  lesson_id INTEGER REFERENCES lessons(id) ON DELETE CASCADE,
-  PRIMARY KEY(user_id, lesson_id));
-CREATE TABLE IF NOT EXISTS questions(admin_id INTEGER, msg_id INTEGER, user_id INTEGER);
-""")
-
-
-def q(sql, *args):
-    with db:
-        return db.execute(sql, args).fetchall()
-
-
-# ---------- DIZAYN ----------
-LINE = "❄️ ━━━━━━━━━━━━ ❄️"
-
-
-def page(title, body=""):
-    return f"{LINE}\n<b>{title}</b>\n{LINE}\n\n{body}"
-
-
-def kb(*rows):
-    return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text=t, callback_data=d) for t, d in row] for row in rows])
-
-
-BACK = [("⬅️ Bas menu", "home")]
-CANCEL = kb([("✖️ Biykarlaw", "home")])
-
-
-def main_menu(uid):
-    rows = [
-        [("🎄 Sabaqlar", "mods")],
-        [("📊 Natiyjem", "me"), ("🏆 Reyting", "top")],
-        [("🎁 Kunlik sawga", "gift"), ("⏳ Jana jilga", "ny")],
-        [("✉️ Sorawim bar", "ask"), ("ℹ️ Kurs haqqinda", "about")],
-    ]
-    if uid in ADMIN_IDS:
-        rows.append([("🛠 Admin panel", "admin")])
-    return kb(*rows)
-
-
-ADMIN_MENU = kb(
-    [("➕ Modul", "a_mod"), ("🎬 Video sabaq", "a_les")],
-    [("🗑 Modul oshiriw", "a_dm"), ("🗑 Sabaq oshiriw", "a_dl")],
-    [("📣 Xabar jiberiw", "a_send"), ("📈 Statistika", "a_stat")],
-    BACK)
-
-
-def welcome(name):
-    return page("🎅 AI SEHRLI AKADEMIYASI 🎄",
-                f"Salem, <b>{escape(name)}</b>! ✨\n\n"
-                "Jana jilda jana konlikpe: jasalma intellektti uyrenemiz! 🤖\n"
-                "Tomennen bolimdi tanlan 👇")
-
-
-class S(StatesGroup):
-    module = State()
-    title = State()
-    descr = State()
-    video = State()
-    send = State()
-    ask = State()
-
-
-r = Router()
-# bot tek jeke chatta isleydi
-r.message.filter(F.chat.type == "private")
-
-
-async def show(c: CallbackQuery, text, markup):
-    # video xabardi ozgertip bolmaydi, sonin ushin jana xabar
-    if c.message.text:
-        await c.message.edit_text(text, reply_markup=markup)
-    else:
-        await c.message.answer(text, reply_markup=markup)
-
-
-@r.message(CommandStart())
-@r.message(Command("menu"))
-async def start(m: Message, state: FSMContext):
-    await state.clear()
-    q("INSERT OR REPLACE INTO users VALUES(?,?)", m.from_user.id, m.from_user.first_name)
-    await m.answer(welcome(m.from_user.first_name), reply_markup=main_menu(m.from_user.id))
-
-
-@r.callback_query(F.data == "home")
-async def home(c: CallbackQuery, state: FSMContext):
-    await state.clear()
-    await show(c, welcome(c.from_user.first_name), main_menu(c.from_user.id))
-    await c.answer()
-
-
-# ---------- SABAQLAR ----------
-@r.callback_query(F.data == "mods")
-async def mods(c: CallbackQuery):
-    rows = [[(f"🎄 {t}", f"m:{i}")] for i, t in q("SELECT * FROM modules")]
-    await show(c, page("📚 MODULLER", "Tanlan:" if rows else "Sabaqlar jaqinda qosiladi ⛄"),
-               kb(*rows, BACK))
-    await c.answer()
-
-
-@r.callback_query(F.data.startswith("m:"))
-async def lessons(c: CallbackQuery):
-    mid = int(c.data[2:])
-    seen = {x for (x,) in q("SELECT lesson_id FROM done WHERE user_id=?", c.from_user.id)}
-    rows = [[(f"{'✅' if i in seen else '▶️'} {t}", f"l:{i}")]
-            for i, t in q("SELECT id,title FROM lessons WHERE module_id=?", mid)]
-    await show(c, page("🎬 SABAQLAR", "Tanlan:" if rows else "Bul modul ele bos ⛄"),
-               kb(*rows, [("⬅️ Moduller", "mods")], BACK))
-    await c.answer()
-
-
-@r.callback_query(F.data.startswith("l:"))
-async def lesson(c: CallbackQuery):
-    row = q("SELECT module_id,title,descr,file_id FROM lessons WHERE id=?", int(c.data[2:]))
-    if not row:
-        return await c.answer("Sabaq tabilmadi", show_alert=True)
-    mid, title, descr, file_id = row[0]
-    await c.message.answer_video(
-        file_id, caption=f"🎄 <b>{escape(title)}</b>\n\n{escape(descr)}",
-        protect_content=True,  # videoni basqaga jiberip bolmaydi
-        reply_markup=kb([("✅ Korip boldim", f"d:{c.data[2:]}")],
-                        [("⬅️ Sabaqlar", f"m:{mid}")], BACK))
-    await c.answer()
-
-
-@r.callback_query(F.data.startswith("d:"))
-async def mark(c: CallbackQuery):
-    lid = int(c.data[2:])
-    if not q("SELECT 1 FROM lessons WHERE id=?", lid):
-        return await c.answer("Sabaq oshirilgen")
-    q("INSERT OR IGNORE INTO done VALUES(?,?)", c.from_user.id, lid)
-    await c.answer("🎉 Barakalla! +10 qar ushqini ❄️", show_alert=True)
-
-
-# ---------- QOSIMSHA IDEYALAR ----------
-@r.callback_query(F.data == "me")
-async def me(c: CallbackQuery):
-    total = q("SELECT COUNT(*) FROM lessons")[0][0]
-    n = q("SELECT COUNT(*) FROM done WHERE user_id=?", c.from_user.id)[0][0]
-    p = round(n * 100 / total) if total else 0
-    bar = "🟩" * (p // 10) + "⬜" * (10 - p // 10)
-    prize = "\n\n🏅 <b>Qutliqlaymiz! Kursti tolig'i menen pitkerdiniz!</b>" if total and n == total else ""
-    await show(c, page("📊 NATIYJEM",
-                       f"{bar} {p}%\nSabaqlar: {n}/{total}\nBall: {n * 10} ❄️{prize}"), kb(BACK))
-    await c.answer()
-
-
-@r.callback_query(F.data == "top")
-async def top(c: CallbackQuery):
-    rows = q("SELECT u.name, COUNT(*)*10 s FROM done d JOIN users u ON u.id=d.user_id "
-             "GROUP BY u.id ORDER BY s DESC LIMIT 10")
-    body = "\n".join(f"{i}. {escape(n)}: {s} ❄️" for i, (n, s) in enumerate(rows, 1))
-    await show(c, page("🏆 TOP 10", body or "Birinshi bolin! 🚀"), kb(BACK))
-    await c.answer()
-
-
-GIFTS = [
-    "Prompt: «Men ushin 7 kunlik AI uyreniw rejesin duz».",
-    "Keneske: AI ge rol berin, mis. «Sen tajiriybeli mugallimsen».",
-    "Prompt: «Usi temani 10 jasar balaga tusindirgendey ayt».",
-    "Keneske: AI juwabin barqulla tekserin, ol qatelesiwi mumkin.",
-    "Prompt: «Jana jil qutliqlawin qosiq tarizinde jaz».",
-    "Keneske: qanday format kerekligin aniq aytin: dizim, keste, qisqa tekst.",
-]
-
-
-@r.callback_query(F.data == "gift")
-async def gift(c: CallbackQuery):
-    seed = f"{c.from_user.id}-{datetime.now(TZ).date()}"
-    await show(c, page("🎁 BUGINGI SAWGAN", random.Random(seed).choice(GIFTS)), kb(BACK))
-    await c.answer()
-
-
-@r.callback_query(F.data == "ny")
-async def ny(c: CallbackQuery):
-    now = datetime.now(TZ)
-    d = datetime(now.year + 1, 1, 1, tzinfo=TZ) - now
-    body = f"🕛 <b>{d.days}</b> kun, <b>{d.seconds // 3600}</b> saat, <b>{d.seconds % 3600 // 60}</b> minut qaldi!"
-    if now.month == 1 and now.day <= 10:
-        body = "🎉 Jana jiliniz benen! 🎆"
-    await show(c, page("🎄 JANA JIL", body), kb(BACK))
-    await c.answer()
-
-
-@r.callback_query(F.data == "about")
-async def about(c: CallbackQuery):
-    await show(c, page("ℹ️ KURS HAQQINDA",
-                       "🤖 AI tiykarlari\n✍️ Prompt jaziw\n🎬 AI menen video jasaw\n"
-                       "💼 AI ni jumista qollaniw"), kb(BACK))
-    await c.answer()
-
-
-@r.callback_query(F.data == "ask")
-async def ask(c: CallbackQuery, state: FSMContext):
-    await state.set_state(S.ask)
-    await show(c, page("✉️ SORAW", "Sorawinizdi jazin:"), CANCEL)
-    await c.answer()
-
-
-@r.message(S.ask, F.text)
-async def ask_send(m: Message, state: FSMContext, bot: Bot):
-    for a in ADMIN_IDS:
-        try:
-            s = await bot.send_message(a, f"❓ <b>{escape(m.from_user.first_name)}</b>:\n"
-                                          f"{escape(m.text[:3500])}\n\n<i>Reply etip juwap berin</i>")
-            q("INSERT INTO questions VALUES(?,?,?)", a, s.message_id, m.from_user.id)
-        except Exception:
-            pass
-    await state.clear()
-    await m.answer("✅ Soraw adminge jiberildi!", reply_markup=main_menu(m.from_user.id))
-
-
-# ---------- ADMIN ----------
-a = Router()
-a.message.filter(F.chat.type == "private", F.from_user.id.in_(ADMIN_IDS))
-a.callback_query.filter(F.from_user.id.in_(ADMIN_IDS))
-
-
-@a.callback_query(F.data == "admin")
-async def admin(c: CallbackQuery, state: FSMContext):
-    await state.clear()
-    await show(c, page("🛠 ADMIN PANEL"), ADMIN_MENU)
-    await c.answer()
-
-
-@a.callback_query(F.data == "a_mod")
-async def add_mod(c: CallbackQuery, state: FSMContext):
-    await state.set_state(S.module)
-    await show(c, "📁 Modul atin jazin:", CANCEL)
-    await c.answer()
-
-
-@a.message(S.module, F.text)
-async def save_mod(m: Message, state: FSMContext):
-    q("INSERT INTO modules(title) VALUES(?)", m.text[:50])
-    await state.clear()
-    await m.answer("✅ Modul qosildi!", reply_markup=ADMIN_MENU)
-
-
-@a.callback_query(F.data == "a_les")
-async def add_les(c: CallbackQuery):
-    rows = [[(t, f"am:{i}")] for i, t in q("SELECT * FROM modules")]
-    await show(c, "Qaysi modulge?" if rows else "Aldin modul qosin.", kb(*rows, BACK))
-    await c.answer()
-
-
-@a.callback_query(F.data.startswith("am:"))
-async def pick_mod(c: CallbackQuery, state: FSMContext):
-    await state.set_state(S.title)
-    await state.update_data(mid=int(c.data[3:]))
-    await show(c, "✏️ Sabaq atin jazin:", CANCEL)
-    await c.answer()
-
-
-@a.message(S.title, F.text)
-async def les_title(m: Message, state: FSMContext):
-    await state.update_data(title=m.text[:50])
-    await state.set_state(S.descr)
-    await m.answer("📝 Qisqasha tusindirme jazin:", reply_markup=CANCEL)
-
-
-@a.message(S.descr, F.text)
-async def les_descr(m: Message, state: FSMContext):
-    await state.update_data(descr=m.text[:700])
-    await state.set_state(S.video)
-    await m.answer("🎬 Endi videoni jiberin:", reply_markup=CANCEL)
-
-
-@a.message(S.video, F.video)
-async def les_video(m: Message, state: FSMContext):
-    d = await state.get_data()
-    q("INSERT INTO lessons(module_id,title,descr,file_id) VALUES(?,?,?,?)",
-      d["mid"], d["title"], d["descr"], m.video.file_id)
-    await state.clear()
-    await m.answer("✅ Video sabaq qosildi! 🎉", reply_markup=ADMIN_MENU)
-
-
-@a.callback_query(F.data.in_({"a_dm", "a_dl"}))
-async def del_list(c: CallbackQuery):
-    table, key = ("modules", "xm") if c.data == "a_dm" else ("lessons", "xl")
-    rows = [[(f"🗑 {t}", f"{key}:{i}")] for i, t in q(f"SELECT id,title FROM {table}")]
-    await show(c, "Basilsa birden oshedi:" if rows else "Bos.", kb(*rows, [("⬅️ Artqa", "admin")]))
-    await c.answer()
-
-
-@a.callback_query(F.data.startswith(("xm:", "xl:")))
-async def delete(c: CallbackQuery):
-    table = "modules" if c.data.startswith("xm") else "lessons"
-    q(f"DELETE FROM {table} WHERE id=?", int(c.data[3:]))
-    await show(c, "✅ Oshirildi", ADMIN_MENU)
-    await c.answer()
-
-
-@a.callback_query(F.data == "a_send")
-async def bc(c: CallbackQuery, state: FSMContext):
-    await state.set_state(S.send)
-    await show(c, "📣 Hammege jiberiletugin xabardi jiberin (tekst, foto, video):", CANCEL)
-    await c.answer()
-
-
-@a.message(S.send)
-async def bc_send(m: Message, state: FSMContext):
-    await state.clear()
-    ok = 0
-    for (uid,) in q("SELECT id FROM users"):
-        try:
-            await m.copy_to(uid)
-            ok += 1
-        except Exception:
-            pass
-        await asyncio.sleep(0.05)
-    await m.answer(f"✅ {ok} adamga jiberildi", reply_markup=ADMIN_MENU)
-
-
-@a.callback_query(F.data == "a_stat")
-async def stat(c: CallbackQuery):
-    u, mo, le, dn = [q(f"SELECT COUNT(*) FROM {t}")[0][0]
-                     for t in ("users", "modules", "lessons", "done")]
-    await show(c, page("📈 STATISTIKA", f"👥 {u}\n📁 {mo}\n🎬 {le}\n✅ {dn}"), ADMIN_MENU)
-    await c.answer()
-
-
-@a.message(F.reply_to_message, F.text)
-async def answer_user(m: Message, bot: Bot):
-    row = q("SELECT user_id FROM questions WHERE admin_id=? AND msg_id=?",
-            m.from_user.id, m.reply_to_message.message_id)
-    if row:
-        await bot.send_message(row[0][0], f"💌 <b>Admin juwabi:</b>\n{escape(m.text[:3500])}")
-        await m.answer("✅ Jiberildi")
-
-
-async def main():
-    bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode="HTML"))
-    dp = Dispatcher()
-    # /start birinshi islewi ushin r aldin turadi
-    dp.include_routers(r, a)
-    await dp.start_polling(bot)
-
-
-if __name__ == "__main__":
-    asyncio.run(main())
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>AI Академия</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&subset=cyrillic&family=Manrope:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:Manrope,sans-serif;color:#fff;background:#070b1f;min-height:100vh;padding:18px 16px 110px;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:-30%;z-index:-1;background:radial-gradient(circle at 25% 20%,#6d28d955,transparent 35%),radial-gradient(circle at 80% 35%,#e11d4850,transparent 35%),radial-gradient(circle at 45% 85%,#05966955,transparent 40%)}
+canvas{position:fixed;inset:0;pointer-events:none;z-index:9}
+h1,h2,b.big{font-family:Unbounded,sans-serif}
+h2{font-size:17px;margin:22px 0 12px}
+.glass{background:#ffffff12;border:1px solid #ffffff22;border-radius:24px}
+.hero{position:relative;overflow:hidden;padding:22px;border-radius:28px;background:linear-gradient(135deg,#dc2626,#7c3aed);box-shadow:0 18px 40px #7c3aed66}
+.hero h1{font-size:23px;line-height:1.35;max-width:75%}
+.hero i{position:absolute;right:8px;bottom:0;font-size:90px;font-style:normal;animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-10px) rotate(6deg)}}
+.time{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.time div{padding:12px 0;text-align:center;font-size:11px;opacity:.95}
+.time b{display:block;font-size:20px;color:#fde68a}
+.row{display:flex;align-items:center;gap:14px;padding:14px;margin-bottom:12px;animation:up .45s both;cursor:pointer}
+.row:active,button:active{transform:scale(.96)}
+@keyframes up{from{opacity:0;transform:translateY(18px)}}
+.ico{width:54px;height:54px;flex:none;border-radius:18px;display:grid;place-items:center;font-size:27px}
+.row small{display:block;opacity:.65;margin-top:3px}
+.row .go{margin-left:auto;flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#fde047,#fb923c);box-shadow:0 0 18px #fb923c88}
+.go svg{width:22px;height:22px;fill:none;stroke:#1a1033;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.go.ok{background:linear-gradient(135deg,#4ade80,#059669);box-shadow:0 0 18px #22c55e88}
+.go.ok svg{stroke:#fff}
+.bar{height:12px;border-radius:9px;background:#ffffff1c;overflow:hidden;margin-top:10px}
+.bar div{height:100%;background:linear-gradient(90deg,#22c55e,#fde047);transition:width .8s}
+button{width:100%;border:0;border-radius:18px;padding:16px;margin-top:14px;font:800 14px Unbounded,sans-serif;color:#1a1033;background:linear-gradient(90deg,#fde047,#fb923c);box-shadow:0 10px 26px #fb923c55}
+iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:22px}
+.gift{font-size:130px;text-align:center;margin:20px;animation:shake 1.6s infinite}
+@keyframes shake{10%,30%{transform:rotate(-9deg)}20%,40%{transform:rotate(9deg)}50%{transform:none}}
+nav{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;padding:8px;z-index:8;background:#111633dd}
+nav a{flex:1;text-align:center;font-size:11px;padding:6px 0;border-radius:17px;opacity:.6}
+nav a b{display:block;font-size:22px}
+nav a.on{opacity:1;background:linear-gradient(135deg,#dc2626,#7c3aed)}
+.lang{display:flex;justify-content:flex-end;gap:6px;margin-bottom:12px}
+.lang a{padding:7px 13px;border-radius:14px;font-size:12px;background:#ffffff14;cursor:pointer}
+.lang a.on{background:linear-gradient(90deg,#fde047,#fb923c);color:#1a1033}
+nav.glass{background:#111633e0;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 8px 30px #000a}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav class="glass" id="nav"></nav>
+<canvas id="fx"></canvas>
+<script>
+// ===== УРОКИ: id = код после youtu.be/ . Тексты: [RU, EN, UZ] =====
+const LESSONS=[
+ {ico:"🤖",c:"#2563eb",id:"",t:["Что такое ИИ?","What is AI?","AI nima?"],d:["Знакомство с искусственным интеллектом","Meet artificial intelligence","Sun’iy intellekt bilan tanishuv"]},
+ {ico:"✍️",c:"#db2777",id:"",t:["Мастер промптов","Prompt master","Prompt ustasi"],d:["Секреты правильных запросов","Secrets of good prompts","To‘g‘ri so‘rov yozish sirlari"]},
+ {ico:"🎨",c:"#7c3aed",id:"",t:["Картинки с ИИ","AI images","AI bilan rasm"],d:["От идеи до готовой картинки","From idea to finished picture","G‘oyadan tayyor rasmgacha"]},
+ {ico:"🎬",c:"#ea580c",id:"",t:["Видео с ИИ","AI video","AI bilan video"],d:["Создай своё первое видео","Make your first video","Birinchi videongizni yarating"]},
+ {ico:"💰",c:"#059669",id:"",t:["ИИ и заработок","AI and income","AI va daromad"],d:["Как применять навыки в работе","Use your skills at work","Ko‘nikmalarni ishda qo‘llash"]}
+];
+const T={
+ tabs:[["Главная","Уроки","Подарок","Профиль"],["Home","Lessons","Gift","Profile"],["Bosh sahifa","Darslar","Sovg‘a","Profil"]],
+ time:[["дней","часов","минут","секунд"],["days","hours","min","sec"],["kun","soat","daqiqa","soniya"]],
+ gifts:[["Дай ИИ роль: «Ты опытный учитель».","Всегда проверяй ответы ИИ.","Нужна таблица? Напиши это прямо."],
+        ["Give AI a role: “You are an experienced teacher”.","Always check AI answers.","Need a table? Just say so."],
+        ["AIga rol bering: «Sen tajribali o‘qituvchisan».","AI javobini doim tekshiring.","Jadval kerakmi? Aniq ayting."]],
+ hi:["Привет","Hi","Salom"],friend:["друг","friend","do‘stim"],
+ sub:["Новый год — новые навыки ✨","New year, new skills ✨","Yangi yil — yangi ko‘nikmalar ✨"],
+ prog:["Прогресс","Progress","Natija"],les:["Уроки","Lessons","Darslar"],all:["Все уроки","All lessons","Barcha darslar"],
+ soon:["Видео скоро появится","Video coming soon","Video tez orada qo‘shiladi"],seen:["ПРОСМОТРЕНО","WATCHED","KO‘RIB BO‘LDIM"],
+ today:["Твой подарок на сегодня","Your gift for today","Bugungi sovg‘angiz"],open:["ОТКРЫТЬ","OPEN","OCHISH"],
+ gift:["Твой подарок","Your gift","Sovg‘angiz"],ny:["С Новым годом!","Happy New Year!","Yangi yilingiz bilan!"],
+ lvl:[["Новичок","Исследователь","Мастер ИИ"],["Beginner","Explorer","AI Master"],["Boshlovchi","Izlanuvchi","AI ustasi"]]
+};
+const tg=window.Telegram?.WebApp; tg?.ready(); tg?.expand();
+const $=id=>document.getElementById(id);
+let done=[],L=0,cur=home;
+try{done=JSON.parse(localStorage.getItem("done"))||[];L=+localStorage.getItem("lang")||0}catch(e){}
+if(![0,1,2].includes(L))L=0;
+done=Array.isArray(done)?[...new Set(done)].filter(i=>Number.isInteger(i)&&i>=0&&i<LESSONS.length):[];
+const t=k=>T[k][L];
+const TABS=[["🏠",home],["🎬",list],["🎁",gift],["👤",me]];
+function show(tab,html){
+  const bar=["RU","EN","UZ"].map((n,i)=>`<a class="${i==L?"on":""}" onclick="setLang(${i})">${n}</a>`).join("");
+  $("app").innerHTML=`<div class="lang">${bar}</div>`+html; scrollTo(0,0);
+  $("nav").innerHTML=TABS.map((x,i)=>`<a class="${i==tab?"on":""}" onclick="go(${i})"><b>${x[0]}</b>${t("tabs")[i]}</a>`).join("");
+}
+function setLang(i){L=i;try{localStorage.setItem("lang",i)}catch(e){}cur()}
+function go(i){tg?.HapticFeedback?.impactOccurred("light");TABS[i][1]()}
+const pct=()=>Math.round(done.length/LESSONS.length*100);
+const progress=()=>`<div class="glass" style="padding:16px;margin-top:14px"><b>${t("prog")}: ${pct()}%</b><div class="bar"><div style="width:${pct()}%"></div></div></div>`;
+const rows=()=>LESSONS.map((l,i)=>`<div class="row glass" style="animation-delay:${i*.07}s" onclick="openL(${i})">
+  <div class="ico" style="background:${l.c}">${l.ico}</div><div><b>${l.t[L]}</b><small>${l.d[L]}</small></div><span class="go ${done.includes(i)?"ok":""}"><svg viewBox="0 0 24 24"><path d="${done.includes(i)?"M5 12.5l4.5 4.5L19 7.5":"M5 12h13M13 6l6 6-6 6"}"/></svg></span></div>`).join("");
+function home(){
+  cur=home;
+  show(0,`<div class="hero"><h1></h1><p style="margin-top:8px">${t("sub")}</p><i>🎄</i></div>
+  <div class="time" id="time"></div>${progress()}<h2>🔥 ${t("les")}</h2>${rows()}`);
+  document.querySelector("h1").textContent=`${t("hi")}, ${tg?.initDataUnsafe?.user?.first_name||t("friend")}! 🎅`;
+  tick();
+}
+function list(){cur=list;show(1,`<h2>🎬 ${t("all")}</h2>${rows()}`)}
+function openL(i){
+  cur=()=>openL(i);
+  const l=LESSONS[i];
+  show(1,`<h2>${l.ico} ${l.t[L]}</h2>${l.id
+    ?`<iframe src="https://www.youtube.com/embed/${l.id}" allow="fullscreen;encrypted-media" allowfullscreen></iframe>`
+    :`<div class="glass" style="padding:50px 16px;text-align:center">⛄ ${t("soon")}</div>`}
+  <div class="glass" style="padding:16px;margin-top:14px">${l.d[L]}</div>
+  <button onclick="finish(${i})">✅ ${t("seen")}</button>`);
+}
+function finish(i){
+  if(!done.includes(i)){done.push(i);try{localStorage.setItem("done",JSON.stringify(done))}catch(e){}boom()}
+  tg?.HapticFeedback?.notificationOccurred("success");list();
+}
+function gift(){cur=gift;show(2,`<h2 style="text-align:center">${t("today")}</h2><div class="gift">🎁</div><button onclick="openGift()">${t("open")} ✨</button>`)}
+function openGift(){
+  if(cur!==openGift)boom();cur=openGift;const g=t("gifts");
+  show(2,`<h2 style="text-align:center">🎉 ${t("gift")}</h2><div class="glass" style="padding:28px;text-align:center;font-size:19px">${g[new Date().getDate()%g.length]}</div>`);
+}
+function me(){
+  cur=me;const n=pct()==100?2:pct()>=40?1:0;
+  show(3,`<div class="hero" style="text-align:center"><div style="font-size:70px">${["🌱","🚀","👑"][n]}</div><b class="big">${t("lvl")[n]}</b><p>${done.length*100} XP ❄️</p></div>${progress()}`);
+}
+function tick(){
+  const el=$("time");if(!el)return;
+  const now=new Date(),s=Math.floor((new Date(now.getFullYear()+1,0,1)-now)/1000);
+  if(now.getMonth()==0&&now.getDate()<=10){el.innerHTML=`<div class="glass" style="grid-column:1/-1"><b>🎆 ${t("ny")}</b></div>`;return}
+  el.innerHTML=[s/86400,s/3600%24,s/60%60,s%60].map((v,i)=>`<div class="glass"><b>${Math.floor(v)}</b>${t("time")[i]}</div>`).join("");
+}
+setInterval(tick,1000);
+
+// снег и салют
+const cv=$("fx"),x=cv.getContext("2d");
+const size=()=>{cv.width=innerWidth;cv.height=innerHeight}; size(); onresize=size;
+const snow=Array.from({length:35},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*2+1}));
+let conf=[],last=0;
+function boom(){for(let i=0;i<60;i++)conf.push({x:innerWidth/2,y:innerHeight/2,vx:Math.random()*12-6,vy:Math.random()*-12,c:`hsl(${Math.random()*360} 90% 60%)`,life:60})}
+function loop(now){
+  requestAnimationFrame(loop);
+  const fast=conf.length>0;
+  if(!fast&&now-last<32)return;
+  const k=Math.min((now-last)/16.7,3); last=now;
+  x.clearRect(0,0,cv.width,cv.height);
+  x.fillStyle="#ffffffaa"; x.beginPath();
+  for(const f of snow){f.y+=f.r*.4*k;if(f.y>cv.height)f.y=-5;x.moveTo(f.x+f.r,f.y);x.arc(f.x,f.y,f.r,0,7)}
+  x.fill();
+  conf=conf.filter(p=>(p.life-=k)>0);
+  for(const p of conf){p.x+=p.vx*k;p.y+=p.vy*k;p.vy+=.35*k;x.fillStyle=p.c;x.fillRect(p.x,p.y,7,11)}
+}
+requestAnimationFrame(loop);
+home();
+</script>
+</body>
+</html>
