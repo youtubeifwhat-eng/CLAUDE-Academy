@@ -4,13 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>AI Академия</title>
-<link href="https://googleapis.com" rel="stylesheet">
-<script src="https://telegram.org"></script>
-<script src="https://gstatic.com"></script>
-<script src="https://gstatic.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&subset=cyrillic&family=Manrope:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-body{font-family:Manrope,sans-serif;color:#fff;background:#070b1f;min-height:100vh;padding:calc(18px + var(--tg-safe-area-inset-top,0px)) 16px 110px;overflow-x:hidden}
+body{font-family:Manrope,sans-serif;color:#fff;background:#070b1f;min-height:100vh;padding:18px 16px 110px;overflow-x:hidden}
 body::before{content:"";position:fixed;inset:-30%;z-index:-1;background:radial-gradient(circle at 25% 20%,#6d28d955,transparent 35%),radial-gradient(circle at 80% 35%,#e11d4850,transparent 35%),radial-gradient(circle at 45% 85%,#05966955,transparent 40%)}
 canvas{position:fixed;inset:0;pointer-events:none;z-index:9}
 h1,h2,b.big{font-family:Unbounded,sans-serif}
@@ -34,21 +32,18 @@ h2{font-size:17px;margin:22px 0 12px}
 .go.ok svg{stroke:#fff}
 .bar{height:12px;border-radius:9px;background:#ffffff1c;overflow:hidden;margin-top:10px}
 .bar div{height:100%;background:linear-gradient(90deg,#22c55e,#fde047);transition:width .8s}
-button{width:100%;border:0;border-radius:18px;padding:16px;margin-top:14px;font:800 14px Unbounded,sans-serif;color:#1a1033;background:linear-gradient(90deg,#fde047,#fb923c);box-shadow:0 10px 26px #fb923c55;cursor:pointer}
-button.sec{background:#ffffff1a;color:#fff;box-shadow:none;font:700 13px Manrope,sans-serif}
-input{width:100%;padding:15px;margin-top:12px;border-radius:16px;border:1px solid #ffffff33;background:#ffffff12;color:#fff;font:600 15px Manrope,sans-serif;outline:none}
-input::placeholder{color:#ffffff77}
+button{width:100%;border:0;border-radius:18px;padding:16px;margin-top:14px;font:800 14px Unbounded,sans-serif;color:#1a1033;background:linear-gradient(90deg,#fde047,#fb923c);box-shadow:0 10px 26px #fb923c55}
 iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:22px}
 .gift{font-size:130px;text-align:center;margin:20px;animation:shake 1.6s infinite}
 @keyframes shake{10%,30%{transform:rotate(-9deg)}20%,40%{transform:rotate(9deg)}50%{transform:none}}
-nav{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;padding:8px;z-index:8;background:#111633e0;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 8px 30px #000a}
-nav a{flex:1;text-align:center;font-size:11px;padding:6px 0;border-radius:17px;opacity:.6;cursor:pointer}
+nav{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;padding:8px;z-index:8;background:#111633dd}
+nav a{flex:1;text-align:center;font-size:11px;padding:6px 0;border-radius:17px;opacity:.6}
 nav a b{display:block;font-size:22px}
 nav a.on{opacity:1;background:linear-gradient(135deg,#dc2626,#7c3aed)}
-.lang{display:flex;justify-content:stretch;gap:8px;margin-bottom:16px}
-.lang a{flex:1;text-align:center;padding:13px 0;border-radius:14px;font-size:15px;font-weight:700;background:#ffffff14;cursor:pointer}
+.lang{display:flex;justify-content:flex-end;gap:6px;margin-bottom:12px}
+.lang a{padding:7px 13px;border-radius:14px;font-size:12px;background:#ffffff14;cursor:pointer}
 .lang a.on{background:linear-gradient(90deg,#fde047,#fb923c);color:#1a1033}
-.err{color:#fca5a5;font-size:13px;margin-top:10px;text-align:center}
+nav.glass{background:#111633e0;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 8px 30px #000a}
 </style>
 </head>
 <body>
@@ -56,19 +51,7 @@ nav a.on{opacity:1;background:linear-gradient(135deg,#dc2626,#7c3aed)}
 <nav class="glass" id="nav"></nav>
 <canvas id="fx"></canvas>
 <script>
-const firebaseConfig = {
-  apiKey: "AIzaSyBqT3pecwclmAlvXNfASKqFaiXjaCLnz5M",
-  authDomain: "claude-course-73ff1.firebaseapp.com",
-  projectId: "claude-course-73ff1",
-  storageBucket: "claude-course-73ff1.firebasestorage.app",
-  messagingSenderId: "452204114131",
-  appId: "1:452204114131:web:cf2e30c3b581189de32426",
-  measurementId: "G-1FG22Z7VRT"
-};
-
-firebase.initializeApp(firebaseConfig);
-const db = firebase.firestore();
-
+// ===== УРОКИ: id = код после youtu.be/ . Тексты: [RU, EN, UZ] =====
 const LESSONS=[
  {ico:"🤖",c:"#2563eb",id:"",t:["Что такое ИИ?","What is AI?","AI nima?"],d:["Знакомство с искусственным интеллектом","Meet artificial intelligence","Sun’iy intellekt bilan tanishuv"]},
  {ico:"✍️",c:"#db2777",id:"",t:["Мастер промптов","Prompt master","Prompt ustasi"],d:["Секреты правильных запросов","Secrets of good prompts","To‘g‘ri so‘rov yozish sirlari"]},
@@ -76,7 +59,6 @@ const LESSONS=[
  {ico:"🎬",c:"#ea580c",id:"",t:["Видео с ИИ","AI video","AI bilan video"],d:["Создай своё первое видео","Make your first video","Birinchi videongizni yarating"]},
  {ico:"💰",c:"#059669",id:"",t:["ИИ и заработок","AI and income","AI va daromad"],d:["Как применять навыки в работе","Use your skills at work","Ko‘nikmalarni ishda qo‘llash"]}
 ];
-
 const T={
  tabs:[["Главная","Уроки","Подарок","Профиль"],["Home","Lessons","Gift","Profile"],["Bosh sahifa","Darslar","Sovg‘a","Profil"]],
  time:[["дней","часов","минут","секунд"],["days","hours","min","sec"],["kun","soat","daqiqa","soniya"]],
@@ -89,52 +71,85 @@ const T={
  soon:["Видео скоро появится","Video coming soon","Video tez orada qo‘shiladi"],seen:["ПРОСМОТРЕНО","WATCHED","KO‘RIB BO‘LDIM"],
  today:["Твой подарок на сегодня","Your gift for today","Bugungi sovg‘angiz"],open:["ОТКРЫТЬ","OPEN","OCHISH"],
  gift:["Твой подарок","Your gift","Sovg‘angiz"],ny:["С Новым годом!","Happy New Year!","Yangi yilingiz bilan!"],
- lvl:[["Новичок","Исследователь","Мастер ИИ"],["Beginner","Explorer","AI Master"],["Boshlovchi","Izlanuvchi","AI ustasi"]],
- authTitle:["Вход в аккаунт","Sign In","Akkauntga kirish"],
- regTitle:["Регистрация","Registration","Ro‘yxatdan o‘tish"],
- authSub:["Сохрани аккаунт, чтобы не потерять подписку при смене Telegram","Save your account to keep subscription if you change Telegram","Telegram o‘zgarsa ham obuna saqlanishi uchun saqlang"],
- loginPh:["Придумайте логин","Enter login","Login o‘ylab toping"],
- passPh:["Придумайте пароль","Enter password","Parol o‘ylab toping"],
- btnLogin:["ВОЙТИ","LOGIN","KIRISH"],
- btnReg:["ЗАРЕГИСТРИРОВАТЬСЯ","REGISTER","RO‘YXATDAN O‘TISH"],
- toReg:["Нет аккаунта? Создать","No account? Register","Akkaunt yo‘qmi? Yaratish"],
- toLogin:["Уже есть аккаунт? Войти","Have an account? Login","Akkaunt bormi? Kirish"],
- logout:["Выйти из аккаунта","Log out","Akkauntdan chiish"],
- totalUsers:["Всего пользователей","Total users","Jami foydalanuvchilar"]
+ lvl:[["Новичок","Исследователь","Мастер ИИ"],["Beginner","Explorer","AI Master"],["Boshlovchi","Izlanuvchi","AI ustasi"]]
 };
-
 const tg=window.Telegram?.WebApp; tg?.ready(); tg?.expand();
 const $=id=>document.getElementById(id);
-let done=[],L=0,cur=home,user=null,isReg=true;
-try{
-  done=JSON.parse(localStorage.getItem("done"))||[];
-  L=+localStorage.getItem("lang")||0;
-  user=JSON.parse(localStorage.getItem("acad_user"));
-}catch(e){}
+let done=[],L=0,cur=home;
+try{done=JSON.parse(localStorage.getItem("done"))||[];L=+localStorage.getItem("lang")||0}catch(e){}
 if(![0,1,2].includes(L))L=0;
 done=Array.isArray(done)?[...new Set(done)].filter(i=>Number.isInteger(i)&&i>=0&&i<LESSONS.length):[];
 const t=k=>T[k][L];
 const TABS=[["🏠",home],["🎬",list],["🎁",gift],["👤",me]];
-
-function renderAuth(err=""){
-  $("nav").style.display="none";
-  const bar=["RU","EN","UZ"].map((n,i)=>`<a class="${i==L?"on":""}" onclick="setLangAuth(${i})">${n}</a>`).join("");
-  $("app").innerHTML=`<div class="lang">${bar}</div>
-  <div class="hero" style="margin-bottom:18px"><h1>${isReg?t("regTitle"):t("authTitle")}</h1><p style="margin-top:8px;max-width:85%">${t("authSub")}</p><i>🔐</i></div>
-  <div class="glass" style="padding:20px">
-    <input id="inp_l" type="text" placeholder="${t("loginPh")}" autocomplete="off">
-    <input id="inp_p" type="password" placeholder="${t("passPh")}">
-    ${err?`<div class="err">${err}</div>`:""}
-    <button id="auth_btn" onclick="submitAuth()">${isReg?t("btnReg"):t("btnLogin")}</button>
-    <button class="sec" onclick="isReg=!isReg;renderAuth()">${isReg?t("toLogin"):t("toReg")}</button>
-  </div>`;
+function show(tab,html){
+  const bar=["RU","EN","UZ"].map((n,i)=>`<a class="${i==L?"on":""}" onclick="setLang(${i})">${n}</a>`).join("");
+  $("app").innerHTML=`<div class="lang">${bar}</div>`+html; scrollTo(0,0);
+  $("nav").innerHTML=TABS.map((x,i)=>`<a class="${i==tab?"on":""}" onclick="go(${i})"><b>${x[0]}</b>${t("tabs")[i]}</a>`).join("");
 }
-function setLangAuth(i){L=i;try{localStorage.setItem("lang",i)}catch(e){}renderAuth()}
+function setLang(i){L=i;try{localStorage.setItem("lang",i)}catch(e){}cur()}
+function go(i){tg?.HapticFeedback?.impactOccurred("light");TABS[i][1]()}
+const pct=()=>Math.round(done.length/LESSONS.length*100);
+const progress=()=>`<div class="glass" style="padding:16px;margin-top:14px"><b>${t("prog")}: ${pct()}%</b><div class="bar"><div style="width:${pct()}%"></div></div></div>`;
+const rows=()=>LESSONS.map((l,i)=>`<div class="row glass" style="animation-delay:${i*.07}s" onclick="openL(${i})">
+  <div class="ico" style="background:${l.c}">${l.ico}</div><div><b>${l.t[L]}</b><small>${l.d[L]}</small></div><span class="go ${done.includes(i)?"ok":""}"><svg viewBox="0 0 24 24"><path d="${done.includes(i)?"M5 12.5l4.5 4.5L19 7.5":"M5 12h13M13 6l6 6-6 6"}"/></svg></span></div>`).join("");
+function home(){
+  cur=home;
+  show(0,`<div class="hero"><h1></h1><p style="margin-top:8px">${t("sub")}</p><i>🎄</i></div>
+  <div class="time" id="time"></div>${progress()}<h2>🔥 ${t("les")}</h2>${rows()}`);
+  document.querySelector("h1").textContent=`${t("hi")}, ${tg?.initDataUnsafe?.user?.first_name||t("friend")}! 🎅`;
+  tick();
+}
+function list(){cur=list;show(1,`<h2>🎬 ${t("all")}</h2>${rows()}`)}
+function openL(i){
+  cur=()=>openL(i);
+  const l=LESSONS[i];
+  show(1,`<h2>${l.ico} ${l.t[L]}</h2>${l.id
+    ?`<iframe src="https://www.youtube.com/embed/${l.id}" allow="fullscreen;encrypted-media" allowfullscreen></iframe>`
+    :`<div class="glass" style="padding:50px 16px;text-align:center">⛄ ${t("soon")}</div>`}
+  <div class="glass" style="padding:16px;margin-top:14px">${l.d[L]}</div>
+  <button onclick="finish(${i})">✅ ${t("seen")}</button>`);
+}
+function finish(i){
+  if(!done.includes(i)){done.push(i);try{localStorage.setItem("done",JSON.stringify(done))}catch(e){}boom()}
+  tg?.HapticFeedback?.notificationOccurred("success");list();
+}
+function gift(){cur=gift;show(2,`<h2 style="text-align:center">${t("today")}</h2><div class="gift">🎁</div><button onclick="openGift()">${t("open")} ✨</button>`)}
+function openGift(){
+  if(cur!==openGift)boom();cur=openGift;const g=t("gifts");
+  show(2,`<h2 style="text-align:center">🎉 ${t("gift")}</h2><div class="glass" style="padding:28px;text-align:center;font-size:19px">${g[new Date().getDate()%g.length]}</div>`);
+}
+function me(){
+  cur=me;const n=pct()==100?2:pct()>=40?1:0;
+  show(3,`<div class="hero" style="text-align:center"><div style="font-size:70px">${["🌱","🚀","👑"][n]}</div><b class="big">${t("lvl")[n]}</b><p>${done.length*100} XP ❄️</p></div>${progress()}`);
+}
+function tick(){
+  const el=$("time");if(!el)return;
+  const now=new Date(),s=Math.floor((new Date(now.getFullYear()+1,0,1)-now)/1000);
+  if(now.getMonth()==0&&now.getDate()<=10){el.innerHTML=`<div class="glass" style="grid-column:1/-1"><b>🎆 ${t("ny")}</b></div>`;return}
+  el.innerHTML=[s/86400,s/3600%24,s/60%60,s%60].map((v,i)=>`<div class="glass"><b>${Math.floor(v)}</b>${t("time")[i]}</div>`).join("");
+}
+setInterval(tick,1000);
 
-async function submitAuth(){
-  const login=$("inp_l").value.trim().toLowerCase();
-  const pass=$("inp_p").value.trim();
-  if(login.length<3 || pass.length<4){
-    return renderAuth(L==0?"Логин от 3 символов, пароль от 4":L==1?"Login min 3 chars, password min 4":"Login kamida 3, parol 4 ta belgi bo‘lsin");
-  }
-  const btn=$("auth_btn"); btn.disabled=true; btn.textContent="...";
+// снег и салют
+const cv=$("fx"),x=cv.getContext("2d");
+const size=()=>{cv.width=innerWidth;cv.height=innerHeight}; size(); onresize=size;
+const snow=Array.from({length:35},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*2+1}));
+let conf=[],last=0;
+function boom(){for(let i=0;i<60;i++)conf.push({x:innerWidth/2,y:innerHeight/2,vx:Math.random()*12-6,vy:Math.random()*-12,c:`hsl(${Math.random()*360} 90% 60%)`,life:60})}
+function loop(now){
+  requestAnimationFrame(loop);
+  const fast=conf.length>0;
+  if(!fast&&now-last<32)return;
+  const k=Math.min((now-last)/16.7,3); last=now;
+  x.clearRect(0,0,cv.width,cv.height);
+  x.fillStyle="#ffffffaa"; x.beginPath();
+  for(const f of snow){f.y+=f.r*.4*k;if(f.y>cv.height)f.y=-5;x.moveTo(f.x+f.r,f.y);x.arc(f.x,f.y,f.r,0,7)}
+  x.fill();
+  conf=conf.filter(p=>(p.life-=k)>0);
+  for(const p of conf){p.x+=p.vx*k;p.y+=p.vy*k;p.vy+=.35*k;x.fillStyle=p.c;x.fillRect(p.x,p.y,7,11)}
+}
+requestAnimationFrame(loop);
+home();
+</script>
+</body>
+</html>
