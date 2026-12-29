@@ -1,267 +1,121 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>AI Академия</title>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&subset=cyrillic&family=Manrope:wght@500;700&display=swap" rel="stylesheet">
+<!doctype html>
+<html lang="kaa"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rus tili kursı</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-body{font-family:Manrope,sans-serif;color:#fff;background:#070b1f;min-height:100vh;padding:18px 16px 110px;overflow-x:hidden}
-body::before{content:"";position:fixed;inset:-30%;z-index:-1;background:radial-gradient(circle at 25% 20%,#6d28d955,transparent 35%),radial-gradient(circle at 80% 35%,#e11d4850,transparent 35%),radial-gradient(circle at 45% 85%,#05966955,transparent 40%)}
-canvas{position:fixed;inset:0;pointer-events:none;z-index:9}
-h1,h2,b.big{font-family:Unbounded,sans-serif}
-h2{font-size:17px;margin:22px 0 12px}
-.glass{background:#ffffff12;border:1px solid #ffffff22;border-radius:24px}
-.hero{position:relative;overflow:hidden;padding:22px;border-radius:28px;background:var(--g,linear-gradient(135deg,#dc2626,#7c3aed));box-shadow:0 18px 40px #7c3aed66}
-.hero h1{font-size:23px;line-height:1.35;max-width:75%}
-.hero i{position:absolute;right:8px;bottom:0;font-size:90px;font-style:normal;animation:bob 3s ease-in-out infinite}
-@keyframes bob{50%{transform:translateY(-10px) rotate(6deg)}}
-.time{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
-.time div{padding:12px 0;text-align:center;font-size:11px;opacity:.95}
-.time b{display:block;font-size:20px;color:#fde68a}
-.row{display:flex;align-items:center;gap:14px;padding:14px;margin-bottom:12px;animation:up .45s both;cursor:pointer}
-.row:active,button:active{transform:scale(.96)}
-@keyframes up{from{opacity:0;transform:translateY(18px)}}
-.ico{width:54px;height:54px;flex:none;border-radius:18px;display:grid;place-items:center;font-size:27px}
-.row small{display:block;opacity:.65;margin-top:3px}
-.row .go{margin-left:auto;flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#fde047,#fb923c);box-shadow:0 0 18px #fb923c88}
-.go svg{width:22px;height:22px;fill:none;stroke:#1a1033;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.go.ok{background:linear-gradient(135deg,#4ade80,#059669);box-shadow:0 0 18px #22c55e88}
-.go.ok svg{stroke:#fff}
-.bar{height:12px;border-radius:9px;background:#ffffff1c;overflow:hidden;margin-top:10px}
-.bar div{height:100%;background:linear-gradient(90deg,#22c55e,#fde047);transition:width .8s}
-button{width:100%;border:0;border-radius:18px;padding:16px;margin-top:14px;font:800 14px Unbounded,sans-serif;color:#1a1033;background:linear-gradient(90deg,#fde047,#fb923c);box-shadow:0 10px 26px #fb923c55}
-iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:22px}
-.gift{font-size:130px;text-align:center;margin:20px;animation:shake 1.6s infinite}
-@keyframes shake{10%,30%{transform:rotate(-9deg)}20%,40%{transform:rotate(9deg)}50%{transform:none}}
-nav{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;padding:8px;z-index:8;background:#111633dd}
-nav a{flex:1;text-align:center;font-size:11px;padding:6px 0;border-radius:17px;opacity:.6}
-nav a b{display:block;font-size:22px}
-nav a.on{opacity:1;background:var(--g,linear-gradient(135deg,#dc2626,#7c3aed))}
-.lang{display:flex;justify-content:flex-end;gap:6px;margin-bottom:12px}
-.lang a{padding:7px 13px;border-radius:14px;font-size:12px;background:#ffffff14;cursor:pointer}
-.lang a.on{background:linear-gradient(90deg,#fde047,#fb923c);color:#1a1033}
-nav.glass{background:#111633e0;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 8px 30px #000a}
-body{padding-top:calc(18px + var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px))}
-.lang{justify-content:stretch;gap:8px;margin-bottom:16px}
-.lang a{flex:1;text-align:center;padding:13px 0;font-size:15px;font-weight:700}
-.back{display:inline-block;padding:11px 18px;font-weight:700;font-size:14px;cursor:pointer}
-input{width:100%;padding:16px;margin-top:12px;border-radius:16px;border:1px solid #ffffff33;background:#ffffff12;color:#fff;font:700 16px Manrope,sans-serif;outline:none}
-.set{display:flex;justify-content:space-between;align-items:center;padding:17px;margin-bottom:10px;font-weight:700;cursor:pointer}
-.sw{width:48px;height:28px;border-radius:20px;background:#ffffff33;position:relative;flex:none}
-.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}
-.sw.on{background:#22c55e}.sw.on::after{left:23px}
-.themes{display:flex;gap:10px;margin-bottom:10px}.themes a{flex:1;height:46px;border-radius:16px;border:3px solid transparent;cursor:pointer}.themes a.on{border-color:#fff}
-nav[hidden]{display:none}
-</style>
-</head>
-<body>
-<main id="app"></main>
-<nav class="glass" id="nav"></nav>
-<canvas id="fx"></canvas>
-<script>
-// ===== SUPABASE =====
-const SB_URL="https://cfwambmwyqixjxhtiqiy.supabase.co";
-const SB_KEY="sb_publishable_NdfWFudah3KJC0jaQlwpTw_rpQ_RzMo";
-const ADMIN_EMAIL="admin@leocourse.app";
-let admin="";
-// ===== УРОКИ: id = код после youtu.be/ . Тексты: [RU, EN, UZ] =====
-const LESSONS=[
- {ico:"🤖",c:"#2563eb",id:"",t:["Что такое ИИ?","What is AI?","AI nima?"],d:["Знакомство с искусственным интеллектом","Meet artificial intelligence","Sun’iy intellekt bilan tanishuv"]},
- {ico:"✍️",c:"#db2777",id:"",t:["Мастер промптов","Prompt master","Prompt ustasi"],d:["Секреты правильных запросов","Secrets of good prompts","To‘g‘ri so‘rov yozish sirlari"]},
- {ico:"🎨",c:"#7c3aed",id:"",t:["Картинки с ИИ","AI images","AI bilan rasm"],d:["От идеи до готовой картинки","From idea to finished picture","G‘oyadan tayyor rasmgacha"]},
- {ico:"🎬",c:"#ea580c",id:"",t:["Видео с ИИ","AI video","AI bilan video"],d:["Создай своё первое видео","Make your first video","Birinchi videongizni yarating"]},
- {ico:"💰",c:"#059669",id:"",t:["ИИ и заработок","AI and income","AI va daromad"],d:["Как применять навыки в работе","Use your skills at work","Ko‘nikmalarni ishda qo‘llash"]}
-];
-const T={
- tabs:[["Главная","Уроки","Подарок","Профиль","Настройки"],["Home","Lessons","Gift","Profile","Settings"],["Asosiy","Darslar","Sovg‘a","Profil","Sozlama"]],
- time:[["дней","часов","минут","секунд"],["days","hours","min","sec"],["kun","soat","daqiqa","soniya"]],
- gifts:[["Дай ИИ роль: «Ты опытный учитель».","Всегда проверяй ответы ИИ.","Нужна таблица? Напиши это прямо."],
-        ["Give AI a role: “You are an experienced teacher”.","Always check AI answers.","Need a table? Just say so."],
-        ["AIga rol bering: «Sen tajribali o‘qituvchisan».","AI javobini doim tekshiring.","Jadval kerakmi? Aniq ayting."]],
- hi:["Привет","Hi","Salom"],friend:["друг","friend","do‘stim"],
- sub:["Новый год — новые навыки ✨","New year, new skills ✨","Yangi yil — yangi ko‘nikmalar ✨"],
- prog:["Прогресс","Progress","Natija"],les:["Уроки","Lessons","Darslar"],all:["Все уроки","All lessons","Barcha darslar"],
- soon:["Видео скоро появится","Video coming soon","Video tez orada qo‘shiladi"],seen:["ПРОСМОТРЕНО","WATCHED","KO‘RIB BO‘LDIM"],
- today:["Твой подарок на сегодня","Your gift for today","Bugungi sovg‘angiz"],open:["ОТКРЫТЬ","OPEN","OCHISH"],
- gift:["Твой подарок","Your gift","Sovg‘angiz"],ny:["С Новым годом!","Happy New Year!","Yangi yilingiz bilan!"],
- lvl:[["Новичок","Исследователь","Мастер ИИ"],["Beginner","Explorer","AI Master"],["Boshlovchi","Izlanuvchi","AI ustasi"]]
-};
-const tg=window.Telegram?.WebApp; tg?.ready(); tg?.expand();
-const $=id=>document.getElementById(id);
-let done=[],L=0,cur=home;
-try{done=JSON.parse(localStorage.getItem("done"))||[];L=+localStorage.getItem("lang")||0}catch(e){}
-if(![0,1,2].includes(L))L=0;
-done=Array.isArray(done)?[...new Set(done)].filter(i=>Number.isInteger(i)&&i>=0):[];
-const t=k=>T[k][L];
-const TABS=[["🏠",home],["🎬",list],["🎁",gift],["👤",me],["⚙️",settings]];
-const THEMES=["linear-gradient(135deg,#dc2626,#7c3aed)","linear-gradient(135deg,#0284c7,#4f46e5)","linear-gradient(135deg,#047857,#b45309)"];
-let P={name:"",phone:"",snow:true,salut:true,vib:true,theme:0};
-try{Object.assign(P,JSON.parse(localStorage.getItem("prefs"))||{})}catch(e){}
-const save=()=>{try{localStorage.setItem("prefs",JSON.stringify(P))}catch(e){}};
-const paint=()=>document.documentElement.style.setProperty("--g",THEMES[P.theme]||THEMES[0]);
-const esc=v=>String(v).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
-const langs=()=>`<div class="lang">${["RU","EN","UZ"].map((n,i)=>`<a class="${i==L?"on":""}" onclick="setLang(${i})">${n}</a>`).join("")}</div>`;
-const S=(ru,en,uz)=>[ru,en,uz][L];
-function register(){
-  cur=register;
-  const old={n:$("rn")?.value,p:$("rp")?.value};
-  show(-1,`${langs()}<div class="hero"><h1>${S("Регистрация","Sign up","Ro‘yxatdan o‘tish")}</h1><i>🎅</i></div>
-  <input id="rn" maxlength="30" placeholder="${S("Ваше имя","Your name","Ismingiz")}">
-  <input id="rp" type="tel" maxlength="20" placeholder="${S("Номер телефона","Phone number","Telefon raqamingiz")}">
-  <p id="err" style="margin-top:10px;color:#fde047"></p><button onclick="signUp()">${S("НАЧАТЬ","START","BOSHLASH")} 🚀</button>`);
-  $("nav").hidden=true;
-  $("rn").value=old.n??(P.name||tg?.initDataUnsafe?.user?.first_name||"");
-  $("rp").value=old.p??P.phone;
-}
-function signUp(){
-  const n=$("rn").value.trim(),p=$("rp").value.trim();
-  if(n.length<2||p.replace(/\D/g,"").length<9){$("err").textContent=S("Введите имя и номер телефона","Enter your name and phone number","Ism va telefon raqamini kiriting");return}
-  P.name=n;P.phone=p;save();boom();home();
-}
-function flip(k){P[k]=!P[k];save();settings()}
-function theme(i){P.theme=i;save();paint();settings()}
-function reset(el){
-  if(!el.dataset.sure){el.dataset.sure=1;el.textContent=S("Нажмите ещё раз","Tap again","Yana bir bor bosing");return}
-  done=[];try{localStorage.removeItem("done")}catch(e){}settings();
-}
-function settings(){
-  cur=settings;
-  const sw=(k,label)=>`<div class="set glass" onclick="flip('${k}')">${label}<span class="sw ${P[k]?"on":""}"></span></div>`;
-  show(4,`<h2>⚙️ ${S("Настройки","Settings","Sozlamalar")}</h2><h2>🌐 ${S("Язык","Language","Til")}</h2>${langs()}
-  <h2>🎨 ${S("Тема","Theme","Mavzu")}</h2><div class="themes">${THEMES.map((g,i)=>`<a class="${i==P.theme?"on":""}" style="background:${g}" onclick="theme(${i})"></a>`).join("")}</div>
-  ${sw("snow","❄️ "+S("Снег","Snow","Qor"))}${sw("salut","🎆 "+S("Салют","Confetti","Salyut"))}${sw("vib","📳 "+S("Вибрация","Vibration","Tebranish"))}
-  <div class="set glass" onclick="register()">✏️ ${S("Изменить имя и номер","Edit name and phone","Ism va raqamni o‘zgartirish")}<b>→</b></div>
-  <div class="set glass" onclick="${admin?"logout":"adminPage"}()">🔐 ${admin?S("Выйти из режима админа","Exit admin mode","Admin rejimidan chiqish"):S("Админ доступ","Admin access","Admin kirish")}<b>→</b></div>
-  <button onclick="reset(this)">🗑 ${S("СБРОСИТЬ ПРОГРЕСС","RESET PROGRESS","NATIJANI O‘CHIRISH")}</button>`);
-}
-const head=()=>({apikey:SB_KEY,...(admin?{Authorization:"Bearer "+admin}:{})});
-function adminPage(){
-  cur=adminPage;
-  show(4,`<h2>🔐 ${S("Админ доступ","Admin access","Admin kirish")}</h2><input id="pw" type="password" placeholder="${S("Пароль","Password","Parol")}"><button onclick="login()">${S("ВОЙТИ","SIGN IN","KIRISH")}</button><p id="msg" style="margin-top:10px;color:#fde047"></p>`,"settings");
-}
-async function login(){
-  if(!SB_URL||!SB_KEY){$("msg").textContent="SB_URL / SB_KEY толтырылмаған";return}
-  try{
-    const r=await fetch(SB_URL+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:SB_KEY,"Content-Type":"application/json"},body:JSON.stringify({email:ADMIN_EMAIL,password:$("pw").value})});
-    if(!r.ok){const j=await r.json().catch(()=>({}));throw r.status+" "+(j.error_description||j.msg||j.message||"")}
-    admin=(await r.json()).access_token;list();
-  }catch(e){if($("msg"))$("msg").textContent=S("Не удалось войти: ","Sign-in failed: ","Kirib bo‘lmadi: ")+(e.message||e)}
-}
-function logout(){admin="";settings()}
-async function videos(i){
-  if(!SB_URL)return;
-  try{
-    const r=await fetch(`${SB_URL}/rest/v1/videos?lesson=eq.${i}&order=id`,{headers:head()});
-    const a=await r.json(),box=$("vids"+i);
-    if(!box||!Array.isArray(a))return;
-    box.innerHTML=a.map(v=>`<div class="glass" style="padding:10px;margin-top:14px"><video controls playsinline preload="metadata" style="width:100%;border-radius:16px" src="${SB_URL}/storage/v1/object/public/videos/${esc(v.path)}"></video><b style="display:block;padding:8px">${esc(v.title)}</b>${admin?`<button onclick="removeVideo(${+v.id},'${esc(v.path)}',${i})">🗑</button>`:""}</div>`).join("");
-  }catch(e){}
-}
-async function upload(i,btn){
-  const f=$("vf").files[0],title=$("vt").value.trim(),msg=$("msg");
-  if(!f||!title){msg.textContent=S("Выберите видео и напишите название","Pick a video and add a title","Video tanlang va nom yozing");return}
-  if(f.size>50*1024*1024){msg.textContent=S("Видео больше 50 МБ","Video is over 50 MB","Video 50 MB dan katta");return}
-  btn.disabled=true;msg.textContent="⏳...";
-  const path=Date.now()+"."+((f.name.split(".").pop()||"").replace(/\W/g,"")||"mp4");
-  try{
-    const up=await fetch(`${SB_URL}/storage/v1/object/videos/${path}`,{method:"POST",headers:{...head(),"Content-Type":f.type||"video/mp4"},body:f});
-    if(!up.ok)throw up.status;
-    const row=await fetch(SB_URL+"/rest/v1/videos",{method:"POST",headers:{...head(),"Content-Type":"application/json"},body:JSON.stringify({lesson:i,title,path})});
-    if(!row.ok)throw row.status;
-    openL(i);
-  }catch(e){btn.disabled=false;msg.textContent="Ошибка "+(e.message||e)+". Войдите в режим админа заново"}
-}
-async function removeVideo(id,path,i){
-  try{
-    const r=await fetch(`${SB_URL}/rest/v1/videos?id=eq.${id}`,{method:"DELETE",headers:head()});
-    if(r.ok)await fetch(`${SB_URL}/storage/v1/object/videos/${path}`,{method:"DELETE",headers:head()});
-  }catch(e){}
-  openL(i);
-}
-function show(tab,html,back){
-  $("nav").hidden=false;
-  const nazad=back?`<a class="back glass" onclick="${back}()">← ${["Назад","Back","Orqaga"][L]}</a>`:"";
-  $("app").innerHTML=nazad+html; scrollTo(0,0);
-  $("nav").innerHTML=TABS.map((x,i)=>`<a class="${i==tab?"on":""}" onclick="go(${i})"><b>${x[0]}</b>${t("tabs")[i]}</a>`).join("");
-}
-function setLang(i){L=i;try{localStorage.setItem("lang",i)}catch(e){}cur()}
-function go(i){if(P.vib)tg?.HapticFeedback?.impactOccurred("light");TABS[i][1]()}
-const pct=()=>Math.round(done.filter(i=>i<LESSONS.length).length/(LESSONS.length||1)*100);
-const progress=()=>`<div class="glass" style="padding:16px;margin-top:14px"><b>${t("prog")}: ${pct()}%</b><div class="bar"><div style="width:${pct()}%"></div></div></div>`;
-const rows=()=>LESSONS.map((l,i)=>`<div class="row glass" style="animation-delay:${i*.07}s" onclick="openL(${i})">
-  <div class="ico" style="background:${l.c}">${l.ico}</div><div><b>${l.t[L]}</b><small>${l.d[L]}</small></div><span class="go ${done.includes(i)?"ok":""}"><svg viewBox="0 0 24 24"><path d="${done.includes(i)?"M5 12.5l4.5 4.5L19 7.5":"M5 12h13M13 6l6 6-6 6"}"/></svg></span></div>`).join("");
-function home(){
-  cur=home;
-  show(0,`<div class="hero"><h1></h1><p style="margin-top:8px">${t("sub")}</p><i>🎄</i></div>
-  <div class="time" id="time"></div>${progress()}<h2>🔥 ${t("les")}</h2>${rows()}`);
-  document.querySelector("h1").textContent=`${t("hi")}, ${P.name||t("friend")}! 🎅`;
-  tick();
-}
-function list(){cur=list;show(1,`<h2>🎬 ${t("all")}</h2>${rows()}`)}
-function openL(i){
-  cur=()=>openL(i);
-  const l=LESSONS[i];
-  show(1,`<h2>${l.ico} ${l.t[L]}</h2>${l.id
-    ?`<iframe src="https://www.youtube.com/embed/${l.id}" allow="fullscreen;encrypted-media" allowfullscreen></iframe>`
-    :`<div class="glass" style="padding:50px 16px;text-align:center">⛄ ${t("soon")}</div>`}
-  <div class="glass" style="padding:16px;margin-top:14px">${l.d[L]}</div>
-  <div id="vids${i}"></div>
-  ${admin?`<div class="glass" style="padding:14px;margin-top:14px"><input id="vf" type="file" accept="video/*"><input id="vt" maxlength="80" placeholder="${S("Название видео","Video title","Video nomi")}"><button onclick="upload(${i},this)">📤 ${S("ВЫЛОЖИТЬ ВИДЕО","UPLOAD VIDEO","VIDEO JOYLASH")}</button><p id="msg" style="margin-top:10px;color:#fde047"></p></div>`:""}
-  <button onclick="finish(${i})">✅ ${t("seen")}</button>`,"list");
-  videos(i);
-}
-function finish(i){
-  if(!done.includes(i)){done.push(i);try{localStorage.setItem("done",JSON.stringify(done))}catch(e){}boom()}
-  if(P.vib)tg?.HapticFeedback?.notificationOccurred("success");list();
-}
-function gift(){cur=gift;show(2,`<h2 style="text-align:center">${t("today")}</h2><div class="gift">🎁</div><button onclick="openGift()">${t("open")} ✨</button>`)}
-function openGift(){
-  if(cur!==openGift)boom();cur=openGift;const g=t("gifts");
-  show(2,`<h2 style="text-align:center">🎉 ${t("gift")}</h2><div class="glass" style="padding:28px;text-align:center;font-size:19px">${g[new Date().getDate()%g.length]}</div>`,"gift");
-}
-function me(){
-  cur=me;const n=pct()==100?2:pct()>=40?1:0;
-  show(3,`<div class="hero" style="text-align:center"><div style="font-size:70px">${["🌱","🚀","👑"][n]}</div><p>${esc(P.name)}</p><b class="big">${t("lvl")[n]}</b><p>${done.length*100} XP ❄️</p></div>${progress()}`);
-}
-function tick(){
-  const el=$("time");if(!el)return;
-  const now=new Date(),s=Math.floor((new Date(now.getFullYear()+1,0,1)-now)/1000);
-  if(now.getMonth()==0&&now.getDate()<=10){el.innerHTML=`<div class="glass" style="grid-column:1/-1"><b>🎆 ${t("ny")}</b></div>`;return}
-  el.innerHTML=[s/86400,s/3600%24,s/60%60,s%60].map((v,i)=>`<div class="glass"><b>${Math.floor(v)}</b>${t("time")[i]}</div>`).join("");
-}
-setInterval(tick,1000);
+:root{--bg:var(--tg-theme-bg-color,#0f1220);--tx:var(--tg-theme-text-color,#eef);--card:var(--tg-theme-secondary-bg-color,#1a1f33)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:17px system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:20px}.card{background:var(--card);border-radius:18px;padding:16px;margin:12px 0}
+button{display:block;width:100%;font:inherit;border:0;border-radius:14px;padding:15px;margin-top:10px;background:var(--card);color:var(--tx)}
+.main{background:#4461e8;color:#fff;font-weight:700}.ok{background:#1f9d55;color:#fff}.no{background:#c0392b;color:#fff}
+video{width:100%;border-radius:12px}h1{font-size:30px}[hidden]{display:none}
 
-// снег и салют
-const cv=$("fx"),x=cv.getContext("2d");
-const size=()=>{cv.width=innerWidth;cv.height=innerHeight}; size(); onresize=size;
-const snow=Array.from({length:35},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*2+1}));
-let conf=[],last=0;
-function boom(){if(!P.salut)return;for(let i=0;i<60;i++)conf.push({x:innerWidth/2,y:innerHeight/2,vx:Math.random()*12-6,vy:Math.random()*-12,c:`hsl(${Math.random()*360} 90% 60%)`,life:60})}
-function loop(now){
-  requestAnimationFrame(loop);
-  const fast=conf.length>0;
-  if(!fast&&now-last<32)return;
-  const k=Math.min((now-last)/16.7,3); last=now;
-  x.clearRect(0,0,cv.width,cv.height);
-  x.fillStyle="#ffffffaa"; x.beginPath();
-  if(P.snow)for(const f of snow){f.y+=f.r*.4*k;if(f.y>cv.height)f.y=-5;x.moveTo(f.x+f.r,f.y);x.arc(f.x,f.y,f.r,0,7)}
-  x.fill();
-  conf=conf.filter(p=>(p.life-=k)>0);
-  for(const p of conf){p.x+=p.vx*k;p.y+=p.vy*k;p.vy+=.35*k;x.fillStyle=p.c;x.fillRect(p.x,p.y,7,11)}
+/* winter */
+:root{--bg:#07143a;--tx:#fff;--card:rgba(255,255,255,.12)}
+body{min-height:100vh;background:linear-gradient(#050b26,#123a7a 55%,#3f8fd0) fixed;padding-bottom:170px}
+main{position:relative;z-index:2}h1{text-align:center;text-shadow:0 0 18px #8fe3ff}h2{text-shadow:0 0 12px #8fe3ff}
+.card,button{border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(8px)}
+.main{background:linear-gradient(90deg,#ff4d6d,#ff9e3d);box-shadow:0 0 22px #ff7a59;animation:p 1.4s infinite}
+.ok{background:#14a86b}.no{background:#d63b4f}
+@keyframes p{50%{transform:scale(1.04)}}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:1}
+#scene{position:fixed;left:0;bottom:0;width:100%;height:170px;pointer-events:none;z-index:0}
+.l{animation:t 1.2s infinite alternate}@keyframes t{to{opacity:.2}}
+</style></head><body><canvas id="snow"></canvas><svg id="scene" viewBox="0 0 400 170" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M0 110Q100 70 200 115T400 100V170H0Z" fill="#bfe0ff"/><g transform="translate(35 130) scale(1)"><path d="M0-100 24-60H12L34-28H18L42 8H-42L-18-28H-34L-12-60H-24Z" fill="#0d5c4a"/><path d="M0-100 14-76 4-80-6-72-14-76Z" fill="#fff"/><circle class="l" style="animation-delay:0.0s" cx="-6" cy="-62" r="4" fill="#ffd23f"/><circle class="l" style="animation-delay:0.3s" cx="12" cy="-36" r="4" fill="#ff4d6d"/><circle class="l" style="animation-delay:0.6s" cx="-18" cy="-10" r="4" fill="#5ce1ff"/><circle class="l" style="animation-delay:0.8999999999999999s" cx="20" cy="-4" r="4" fill="#ffd23f"/></g><g transform="translate(85 130) scale(0.7)"><path d="M0-100 24-60H12L34-28H18L42 8H-42L-18-28H-34L-12-60H-24Z" fill="#0d5c4a"/><path d="M0-100 14-76 4-80-6-72-14-76Z" fill="#fff"/><circle class="l" style="animation-delay:0.0s" cx="-6" cy="-62" r="4" fill="#ffd23f"/><circle class="l" style="animation-delay:0.3s" cx="12" cy="-36" r="4" fill="#ff4d6d"/><circle class="l" style="animation-delay:0.6s" cx="-18" cy="-10" r="4" fill="#5ce1ff"/><circle class="l" style="animation-delay:0.8999999999999999s" cx="20" cy="-4" r="4" fill="#ffd23f"/></g><g transform="translate(320 130) scale(0.85)"><path d="M0-100 24-60H12L34-28H18L42 8H-42L-18-28H-34L-12-60H-24Z" fill="#0d5c4a"/><path d="M0-100 14-76 4-80-6-72-14-76Z" fill="#fff"/><circle class="l" style="animation-delay:0.0s" cx="-6" cy="-62" r="4" fill="#ffd23f"/><circle class="l" style="animation-delay:0.3s" cx="12" cy="-36" r="4" fill="#ff4d6d"/><circle class="l" style="animation-delay:0.6s" cx="-18" cy="-10" r="4" fill="#5ce1ff"/><circle class="l" style="animation-delay:0.8999999999999999s" cx="20" cy="-4" r="4" fill="#ffd23f"/></g><g transform="translate(365 130) scale(1.1)"><path d="M0-100 24-60H12L34-28H18L42 8H-42L-18-28H-34L-12-60H-24Z" fill="#0d5c4a"/><path d="M0-100 14-76 4-80-6-72-14-76Z" fill="#fff"/><circle class="l" style="animation-delay:0.0s" cx="-6" cy="-62" r="4" fill="#ffd23f"/><circle class="l" style="animation-delay:0.3s" cx="12" cy="-36" r="4" fill="#ff4d6d"/><circle class="l" style="animation-delay:0.6s" cx="-18" cy="-10" r="4" fill="#5ce1ff"/><circle class="l" style="animation-delay:0.8999999999999999s" cx="20" cy="-4" r="4" fill="#ffd23f"/></g><path d="M0 145Q120 115 240 148T400 135V170H0Z" fill="#fff"/><text x="200" y="145" font-size="44" text-anchor="middle">⛄</text></svg><main>
+<section id="start">
+<h1 id="hi">Sálem! ❄️</h1>
+<p>10 sekundta tekserip kóreyik: <b>«Я ___ в школу каждый день»</b></p>
+<div id="quiz"></div>
+<p id="res"></p>
+<button class="main" id="go" hidden>🚀 Birinshi sabaqtı baslaw</button>
+</section>
+<section id="lessons" hidden><h2>📚 Sabaqlar</h2><p id="count"></p><div id="list"></div></section>
+</main>
+<script>
+// Video qosıw: "sabaq nomeri": "mp4 siltemesi"
+const VIDEOS={};
+const DATA=`Sálemlesiw|Привет=Sálem;Здравствуйте=Assalawma áleykum;Доброе утро=Qayırlı tań;Добрый вечер=Qayırlı kesh;До свидания=Xosh bolıń;Спасибо=Raxmet;Пожалуйста=Marhamat;Извините=Keshiriń
+Tanısıw|Меня зовут…=Meniń atım…;Как вас зовут?=Atıńız kim?;Очень приятно=Júdá quwanıshlıman;Я из Нукуса=Men Nókistenmen;Как дела?=Jaǵdayıńız qalay?;Хорошо=Jaqsı
+Almasıqlar|Я=Men;Ты=Sen;Он=Ol (er adam);Она=Ol (hayal);Мы=Biz;Вы=Siz;Они=Olar
+Sanlar 1–10|Один=Bir;Два=Eki;Три=Úsh;Четыре=Tórt;Пять=Bes;Шесть=Altı;Семь=Jeti;Восемь=Segiz;Девять=Toǵız;Десять=On
+Úlken sanlar|Одиннадцать=On bir;Двадцать=Jigirma;Тридцать=Otız;Сорок=Qırıq;Пятьдесят=Eliw;Сто=Júz;Тысяча=Mıń
+Shańaraq|Мама=Ana;Папа=Áke;Брат=Aǵa yaki ini;Сестра=Apa yaki sińli;Бабушка=Kempir apa;Дедушка=Ata;Ребёнок=Bala
+Reńler|Красный=Qızıl;Синий=Kók;Зелёный=Jasıl;Жёлтый=Sarı;Белый=Aq;Чёрный=Qara
+Hápte kúnleri|Понедельник=Dúyshembi;Вторник=Siyshembi;Среда=Sárshembi;Четверг=Piyshembi;Пятница=Juma;Суббота=Shembi;Воскресенье=Ekshembi
+Waqıt|Сегодня=Búgin;Завтра=Erteń;Вчера=Keshe;Утро=Tań;День=Kún;Ночь=Tún;Который час?=Saat neshe?
+Awqat|Хлеб=Nan;Вода=Suw;Чай=Shay;Молоко=Sút;Мясо=Gósh;Яблоко=Alma;Я хочу есть=Meniń awqat jegim keledi
+Dúkanda|Сколько стоит?=Qansha turadı?;Дорого=Qımbat;Дёшево=Arzan;Деньги=Pul;Дайте, пожалуйста=Beriń, ótinish
+Jolda|Где?=Qayda?;Направо=Ońǵa;Налево=Shepke;Прямо=Tuwrıǵa;Остановка=Ayaldama;Больница=Emlewxana
+Feyiller|Идти=Júriw;Есть=Jew;Пить=Ishiw;Читать=Oqıw;Писать=Jazıw;Работать=Islew;Спать=Uyıqlaw
+Grammatika: rod|Мой дом=Meniń úyim (erler rodı);Моя мама=Meniń anam (hayallar rodı);Моё имя=Meniń atım (orta rod);Мой стол=Meniń stolım (erler rodı);Моя книга=Meniń kitabım (hayallar rodı);Моё окно=Meniń áynegim (orta rod)
+Házirgi máhál|Я читаю=Men oqıp atırman;Ты читаешь=Sen oqıp atırsań;Он читает=Ol oqıp atır;Мы читаем=Biz oqıp atırmız;Вы читаете=Siz oqıp atırsız;Они читают=Olar oqıp atır`;
+const LESSONS=DATA.split("\n").map(r=>{const[n,w]=r.split("|");return{name:n,words:w.split(";").map(x=>x.split("="))}});
+const $=id=>document.getElementById(id),tg=window.Telegram&&Telegram.WebApp;
+if(tg){tg.ready();tg.expand();const n=tg.initDataUnsafe?.user?.first_name;if(n)$("hi").textContent="Sálem, "+n+"! ❄️"}
+let seen=[];try{seen=JSON.parse(localStorage.getItem("seen"))||[]}catch(e){}
+["идти","хожу","пошёл"].forEach(w=>{
+ const b=document.createElement("button");b.textContent=w;
+ b.onclick=()=>{const ok=w==="хожу";b.className=ok?"ok":"no";
+  $("res").textContent=ok?"🔥 Durıs! Siz tayarsız.":"Jáne bir ret urınıp kóriń 😉";
+  if(ok){$("go").hidden=false;tg?.HapticFeedback?.notificationOccurred("success")}};
+ $("quiz").append(b)});
+const mk=(t,x,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;return e};
+const mix=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
+const say=t=>{if(!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(t);u.lang="ru-RU";u.rate=.8;speechSynthesis.cancel();speechSynthesis.speak(u)};
+// Orta dáreje: tekst, keyin sorawlar (birinshi juwap durıs)
+const MID=[
+["Tekst: Утро в городе","Алия встала рано, потому что у неё было собеседование. Она вышла из дома в семь часов, но автобус опоздал на двадцать минут. Тогда она вызвала такси и всё-таки приехала вовремя.",[["Почему Алия встала рано?","У неё было собеседование","Она опоздала","Она ждала гостей"],["Как она доехала?","На такси","На автобусе","Пешком"],["Что значит «всё-таки приехала вовремя»?","Успела, несмотря на проблему","Сильно опоздала","Передумала ехать"]]],
+["Tekst: Новая работа","Тимур работает в магазине уже три месяца. Сначала ему было трудно разговаривать с покупателями, и он часто молчал. Коллеги помогали ему, и теперь он сам учит новичков.",[["Что было трудно Тимуру?","Разговаривать с покупателями","Считать деньги","Рано вставать"],["Кто ему помогал?","Коллеги","Покупатели","Родители"],["Кто такой новичок?","Тот, кто только начал","Постоянный покупатель","Начальник"]]],
+["Tekst: Звонок другу","Марат хотел пойти с другом в кино, но тот готовился к экзамену. Они договорились встретиться в субботу. Марат не обиделся: он знал, как важен этот экзамен.",[["Почему друг отказался?","Готовился к экзамену","Заболел","Не любит кино"],["Когда они встретятся?","В субботу","Сегодня","После каникул"],["Как отнёсся Марат?","С пониманием","Обиделся","Рассердился"]]],
+["Grammatika: ótken hám keler máhál","Qawıs ornına durıs formanı tańlań.",[["Вчера она ___ письмо.","написала","напишет","пишет"],["Завтра мы ___ в Ташкент.","поедем","ездили","ехали"],["Когда я был маленьким, я часто ___ в деревне.","бывал","буду бывать","побуду"],["Скоро он ___ врачом.","станет","стал","становился вчера"]]],
+["Grammatika: kelisler","Qawıs ornına durıs formanı tańlań.",[["Я иду в ___.","школу","школа","школе"],["Книга лежит на ___.","столе","стол","столу"],["У меня нет ___.","времени","время","временем"],["Я позвонил ___.","брату","брата","брат"],["Мы говорили о ___.","работе","работу","работой"]]]
+];
+let mid=true;
+function tabs(){return[["Orta dáreje",true],["Baslawshı",false]].map(([t,v])=>{const b=mk("button",t,v===mid?"main":"");b.onclick=()=>{mid=v;render()};return b})}
+function midList(){$("count").textContent="📖 Tekstti oqıń, keyin sorawlarǵa juwap beriń";
+ $("list").replaceChildren(...tabs(),...MID.map((m,i)=>{const b=mk("button",(seen.includes("m"+i)?"✅ ":"❄️ ")+m[0]);b.onclick=()=>midOpen(i);return b}))}
+function midOpen(i){
+ const[name,text,qs]=MID[i];let n=0,score=0;
+ const back=mk("button","← Sabaqlar");back.onclick=render;$("count").textContent=name;
+ const go=mk("button","📝 Sorawlarǵa ótiw","main");go.onclick=next;
+ $("list").replaceChildren(back,mk("p",text,"card"),go);scrollTo(0,0);
+ function next(){
+  if(n===qs.length){const ok=score>=qs.length-1;if(ok&&!seen.includes("m"+i)){seen.push("m"+i);try{localStorage.setItem("seen",JSON.stringify(seen))}catch(e){}}
+   const b=mk("button",ok?"🎉 Sabaqlarǵa qaytıw":"🔁 Qayta urınıw","main");b.onclick=ok?render:()=>midOpen(i);
+   $("list").replaceChildren(mk("h2","Nátiyje: "+score+" / "+qs.length),b);return}
+  const[q,right]=qs[n];let done=false;
+  $("list").replaceChildren(mk("p",text,"card"),mk("h2",q),...mix(qs[n].slice(1)).map(o=>{const b=mk("button",o);
+   b.onclick=()=>{if(done)return;done=true;const ok=o===right;score+=ok;b.className=ok?"ok":"no";n++;
+    if(!ok)b.textContent=o+" ✗ (durısı: "+right+")";setTimeout(next,ok?900:2200)};return b}))}
 }
-requestAnimationFrame(loop);
-paint();
-if(P.name&&P.phone)home();else register();
-// уроки из lessons.json
-fetch("lessons.json?t="+Date.now()).then(r=>r.ok?r.json():null).then(a=>{
-  if(!Array.isArray(a))return;
-  LESSONS.splice(0,LESSONS.length,...a.map(l=>({ico:esc(l.ico),c:esc(l.c),id:/^[\w-]{11}$/.test(l.id)?l.id:"",t:l.t.map(esc),d:l.d.map(esc)})));
-  if(cur===home||cur===list)cur();
-}).catch(()=>{});
+function render(){
+ if(mid)return midList();
+ $("count").textContent="⭐ Pitken sabaqlar: "+seen.filter(x=>typeof x==="number").length+" / "+LESSONS.length;
+ $("list").replaceChildren(...tabs(),...LESSONS.map((l,i)=>{const b=mk("button",(seen.includes(i)?"✅ ":"❄️ ")+(i+1)+". "+l.name);b.onclick=()=>open_(i);return b}))}
+function open_(i){
+ const l=LESSONS[i],back=mk("button","← Sabaqlar");back.onclick=render;
+ $("count").textContent=(i+1)+"-sabaq: "+l.name;
+ const words=l.words.map(([r,k])=>{const b=mk("button","🔊 "+r+" — "+k);b.onclick=()=>say(r);return b});
+ const t=mk("button","📝 Testti baslaw","main");t.onclick=()=>test(i);
+ const v=[];if(VIDEOS[i+1]){const e=mk("video");e.src=VIDEOS[i+1];e.controls=e.playsInline=true;v.push(e)}
+ $("list").replaceChildren(back,...v,...words,t);scrollTo(0,0)}
+function test(i){
+ const all=LESSONS[i].words,qs=mix(all).slice(0,5);let n=0,score=0;
+ (function next(){
+  if(n===qs.length){const ok=score>=4;if(ok&&!seen.includes(i)){seen.push(i);try{localStorage.setItem("seen",JSON.stringify(seen))}catch(e){}}
+   const b=mk("button",ok?"🎉 Sabaqlarǵa qaytıw":"🔁 Qayta urınıw","main");b.onclick=ok?render:()=>test(i);
+   $("list").replaceChildren(mk("h2","Nátiyje: "+score+" / "+qs.length),b);return}
+  const[r,k]=qs[n],opts=mix([r,...mix(all.filter(w=>w[0]!==r)).slice(0,2).map(w=>w[0])]);let done=false;
+  $("list").replaceChildren(mk("h2","«"+k+"» orıssha qalay?"),...opts.map(o=>{const b=mk("button",o);
+   b.onclick=()=>{if(done)return;done=true;const ok=o===r;score+=ok;b.className=ok?"ok":"no";say(r);n++;setTimeout(next,900)};return b}))})()}
+$("go").onclick=()=>{$("start").hidden=true;$("lessons").hidden=false;render()};
+</script><script>
+const cv=document.getElementById("snow"),cx=cv.getContext("2d");
+const fit=()=>{cv.width=innerWidth;cv.height=innerHeight};fit();addEventListener("resize",fit);
+const F=Array.from({length:90},()=>({x:Math.random(),y:Math.random(),r:1+Math.random()*3,a:Math.random()*6}));
+(function snow(){cx.clearRect(0,0,cv.width,cv.height);cx.fillStyle="rgba(255,255,255,.85)";
+for(const f of F){f.y=(f.y+f.r*.0007)%1;f.a+=.01;cx.beginPath();cx.arc(f.x*cv.width+Math.sin(f.a)*20,f.y*cv.height,f.r,0,7);cx.fill()}
+requestAnimationFrame(snow)})();
 </script>
-<script data-goatcounter="https://leocourse.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
-</body>
-</html>
+</body></html>
